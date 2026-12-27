@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8">
+<title>Eclipse | משחק אקשן אנימה</title>
+<meta name="description" content="Eclipse, משחק אקשן אנימה אפל. צפו בטריילר והורידו את הבטא.">
+<meta property="og:title" content="Eclipse">
+<meta property="og:description" content="משחק אקשן אנימה אפל. צפו בטריילר והורידו את הבטא.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://eliyaga123456-collab.github.io/eclipse/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#050203">
+<link rel="icon" href="icon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Metal+Mania&family=Suez+One&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head><body>
+<div id="still"></div><canvas id="sky" aria-hidden="true"></canvas><canvas id="fx" aria-hidden="true"></canvas>
+<header id="bar0"><a class="mark" href="#top"><img src="logo.png" alt="Eclipse" width="1000" height="366"></a>
+<nav id="menu"><a href="#trailer" data-t="nTrailer"></a><a href="#opening" data-t="nOpen"></a><button id="move" type="button" data-t="tilt" hidden></button></nav>
+<button id="lang" type="button"></button><a class="cut" href="#get" data-t="nGet"></a><i id="life"></i><button id="open" type="button" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M3 5h18v3H3zm0 6h18v3H3zm0 6h18v3H3z" fill="currentColor"/></svg></button></header>
+<main>
+<section class="hero" id="top"><h1><img src="logo.png" alt="Eclipse" width="1000" height="366"></h1><p data-t="sub"></p><div class="go"><a class="cut" href="#get" data-t="nGet"></a><a class="cut b" href="#trailer" data-t="watch"></a></div></section>
+<section class="story" id="story"><div><p data-t="s1"></p><p data-t="s2"></p><p data-t="s3"></p></div></section>
+<section class="stage" id="stage"><i class="at" id="trailer"></i><i class="at two" id="opening"></i><div class="hold">
+<div class="shot trailer"><div class="in"><div class="say"><h2 data-t="tT"></h2><p data-t="tP"></p></div>
+<div class="film" id="film"><div><video src="trailer.mp4" poster="trailer.jpg" preload="none" muted loop playsinline></video><button type="button" class="go2"><img src="seal.webp" alt="" width="400" height="400"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M36 24l42 26-42 26z" fill="#fff"/></svg></button></div></div></div></div>
+<div class="shot opening"><div class="in"><div class="say"><h2 data-t="oT"></h2><p data-t="oP"></p></div>
+<div class="film wide"><div><video src="opening.mp4" poster="opening.jpg" preload="none" muted loop playsinline></video><button type="button" class="go2"><img src="seal.webp" alt="" width="400" height="400"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M36 24l42 26-42 26z" fill="#fff"/></svg></button></div></div></div></div>
+</div></section>
+<section class="get" id="get"><div class="in"><div id="disc"><h2 data-t="gT"></h2></div><div class="pick" id="pick"><canvas id="suns" aria-hidden="true"></canvas><div class="row" id="row"></div><div class="info" id="info" aria-live="polite"></div></div></div></section>
+</main>
+<footer><div class="in"><a class="mark" href="#top"><img src="logo.png" alt="Eclipse" width="1000" height="366" loading="lazy"></a><nav><a href="#trailer" data-t="nTrailer"></a><a href="#opening" data-t="nOpen"></a><a href="#get" data-t="nGet"></a></nav><p data-t="foot"></p></div></footer>
+<script type="module">
+// The three downloads. An empty url shows "not ready yet" with no button.
+const FILES={android:{url:'https://github.com/eliyaga123456-collab/eclipse/releases/download/beta-android/Eclipse-Android.apk',size:'2.1 GB'},mac:{url:'https://reservations-frontpage-parliamentary-vintage.trycloudflare.com/c68484b55a8cbb6e74a8c10d/Eclipse-Mac-new.zip',size:'4.7 GB'},windows:{url:'',size:''}};
+const T={he:{lang:'English',nTrailer:'טריילר',nGet:'להורדה',menu:'תפריט',tilt:'תזוזה עם הטלפון',watch:'לצפות בטריילר',sub:'חרב אחת, ירח אחד, ומלך שמחכה על הכס.',
+ s1:'הירח תמיד היה שם',s2:'מכה אחת הספיקה',s3:'ועכשיו הכול נשבר',tT:'הטריילר',tP:'שבעים שניות מתוך המשחק עצמו. כדאי עם סאונד.',
+ nOpen:'הכניסה למשחק',oT:'הכניסה למשחק',oP:'הסרטון שפותח את המשחק. לחיצה מפעילה אותו מההתחלה עם סאונד.',sound:'לצפות עם סאונד',gT:'להוריד את המשחק',soon:'עוד לא מוכן',dl:'להורדה',foot:'גרסת בטא. המשחק עוד בפיתוח, אז ייתכנו תקלות.',names:{android:'אנדרואיד',mac:'מק',windows:'Windows'},
+ how:{android:['לוחצים על ההורדה ופותחים את הקובץ שירד.','אם הטלפון שואל, מאשרים לדפדפן להתקין אפליקציות.','לוחצים על התקנה ופותחים את Eclipse.'],mac:['פותחים את הקובץ שירד וגוררים את המשחק לתיקיית היישומים.','אם המק חוסם את הפתיחה: הגדרות המערכת, פרטיות ואבטחה, פתיחה בכל זאת.'],windows:['לוחצים על הקובץ שירד בלחצן הימני ובוחרים בחילוץ הכול.','פותחים את התיקייה ומפעילים את EclipseUE.exe.','אם Windows מציג אזהרה: מידע נוסף, הפעל בכל זאת.']}},
+en:{lang:'עברית',nTrailer:'Trailer',nGet:'Download',menu:'Menu',tilt:'Move with the phone',watch:'Watch the trailer',sub:'One blade, one moon, and a king waiting on his throne.',
+ s1:'The moon was always there',s2:'One strike was enough',s3:'Now everything breaks',tT:'The trailer',tP:'Seventy seconds from the game itself. Best with sound.',
+ nOpen:'The opening',oT:'The opening',oP:'The film that opens the game. Press to play it from the start with sound.',sound:'Watch with sound',gT:'Get the game',soon:'Not ready yet',dl:'Download',foot:'Beta version. The game is still being made, so expect some bugs.',names:{android:'Android',mac:'Mac',windows:'Windows'},
+ how:{android:['Tap the download, then open the file.','If the phone asks, allow your browser to install apps.','Tap Install and open Eclipse.'],mac:['Open the file and drag the game into Applications.','If your Mac blocks it: System Settings, Privacy & Security, Open Anyway.'],windows:['Right-click the file and choose Extract All.','Open the folder and run EclipseUE.exe.','If Windows shows a warning: More info, Run anyway.']}}};
+const ART={android:'M7 38a25 25 0 0 1 11-19l-5-8a2 2 0 0 1 3-2l5 9a28 28 0 0 1 22 0l5-9a2 2 0 0 1 3 2l-5 8a25 25 0 0 1 11 19zm14-8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm22 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM10 42h44v6H10z',mac:'M8 10h48v34H8zm5 5v24h38V15zM2 48h60v5l-4 3H6l-4-3z',windows:'M6 13l23-4v22H6zm27-5l25-4v27H33zM6 35h23v22L6 53zm27 0h25v27l-25-4z'};
+const $=i=>document.getElementById(i),root=document.documentElement,ua=navigator.userAgent,me=/Android/i.test(ua)?'android':/iPhone|iPad/i.test(ua)?'':/Mac/i.test(ua)?'mac':/Windows/i.test(ua)?'windows':'',K=['android','mac','windows'];
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,small=innerWidth<820||/Android|iPhone|iPad/i.test(ua),clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),step=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
+let L=/^(he|iw)/i.test(navigator.language||'')?'he':'en';try{L=localStorage.getItem('eclipse-lang')||L}catch(e){}
+
+// titles land letter by letter, burning, and cool down
+const letters=(e,x)=>{let n=0;e.setAttribute('aria-label',x);e.innerHTML=x.split(' ').map(w=>`<span class="w" aria-hidden="true">${[...w].map(l=>`<span style="--n:${n++};--a:${(Math.sin(n*12.9)*1).toFixed(2)};--b:${(Math.cos(n*7.3)).toFixed(2)}">${l}</span>`).join('')}</span>`).join(' ')};
+const words=()=>{const t=T[L];root.lang=L;root.dir=L==='he'?'rtl':'ltr';$('lang').textContent=t.lang;document.querySelectorAll('[data-t]').forEach(e=>e.matches('h2,.story p')?letters(e,t[e.dataset.t]):e.textContent=t[e.dataset.t]);document.querySelectorAll('.go2').forEach(b=>b.setAttribute('aria-label',t.sound));$('open').setAttribute('aria-label',t.menu);
+ $('row').innerHTML=K.map(k=>`<button type="button" data-k="${k}" aria-pressed="${k===sel}"><i><svg viewBox="0 0 64 64" aria-hidden="true"><path fill-rule="evenodd" d="${ART[k]}"/></svg></i><b>${t.names[k]}</b></button>`).join('');info()};
+let sel=me||'android';const info=()=>{const t=T[L],f=FILES[sel];$('info').innerHTML=`${f.url?`<a class="cut" href="${f.url}" target="_blank" rel="noopener">${t.dl} <span dir="ltr">${f.size}</span></a>`:`<strong>${t.soon}</strong>`}<ol>${t.how[sel].map(s=>`<li>${s}</li>`).join('')}</ol>`;document.querySelectorAll('#row button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===sel))};
+$('row').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.k!==sel){sel=b.dataset.k;info();measure()}};
+const seenOnce=new IntersectionObserver(es=>es.forEach(e=>{if(e.intersectionRatio>=.2||e.intersectionRect.height>innerHeight*.3)e.target.classList.add('in-view');else if(!e.isIntersecting)e.target.classList.remove('in-view')}),{threshold:[0,.1,.2,.3]});
+$('lang').onclick=()=>{L=L==='he'?'en':'he';try{localStorage.setItem('eclipse-lang',L)}catch(e){}words();measure()};
+
+// top bar and phone menu
+const shut=()=>{$('bar0').classList.remove('open');$('open').setAttribute('aria-expanded','false')};$('open').onclick=()=>{const o=$('bar0').classList.toggle('open');$('open').setAttribute('aria-expanded',o)};$('menu').onclick=shut;addEventListener('keydown',e=>{if(e.key==='Escape')shut()});
+// a heading is cut into the screen the first time it is seen
+if(!calm)root.classList.add('staged');
+document.querySelectorAll(calm?'h2,footer .in':'.get h2,.pick,footer .in').forEach(e=>seenOnce.observe(e));
+// trailer
+// both films run quietly while they are on screen; a press starts them again with sound
+const films=[...document.querySelectorAll('.film')].map(f=>({f,v:f.querySelector('video')})),loud=o=>{films.forEach(p=>{if(p!==o&&p.f.classList.contains('play')){p.f.classList.remove('play');p.v.controls=false;p.v.muted=p.v.loop=true}});const v=o.v;v.muted=v.loop=false;v.controls=true;o.f.classList.add('play');try{v.currentTime=0}catch(e){}v.play().catch(()=>{});if(calm)o.f.scrollIntoView({block:'center'});else scrollTo({top:$(o===films[0]?'trailer':'opening').getBoundingClientRect().top+scrollY,behavior:'smooth'})};
+films.forEach(o=>{o.f.querySelector('.go2').onclick=()=>loud(o);o.v.onended=()=>{o.f.classList.remove('play');o.v.controls=false;o.v.muted=o.v.loop=true;if(!calm)o.v.play().catch(()=>{})}});
+if(!small&&!calm)films.forEach(({f})=>{f.onpointermove=e=>{const r=f.getBoundingClientRect(),k=f.classList.contains('wide')?.45:1;f.style.setProperty('--rx',((e.clientX-r.left)/r.width-.5)*14*k+'deg');f.style.setProperty('--ry',-((e.clientY-r.top)/r.height-.5)*10*k+'deg')};f.onpointerleave=()=>{f.style.setProperty('--rx','0deg');f.style.setProperty('--ry','0deg')}});
+
+if(calm){const o=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)e.target.pause()}));films.forEach(({v})=>o.observe(v))}
+// the stage: a = the pieces build the trailer, b = they turn over into the opening film, c = they fly home to the moon
+const shots=[...document.querySelectorAll('.shot')],stage={t:0,a:0,b:0,c:0,box:films.map(o=>o.f.firstElementChild),video:films.map(o=>o.v)};let near01=false;
+const act=()=>{const t=stage.t,a=stage.a=clamp(t/.24),b=stage.b=clamp((t-.44)/.26),c=stage.c=clamp((t-.89)/.11),o=[step(.93,1,a)*(1-step(0,.05,b)),step(.94,1,b)*(1-step(0,.08,c))],say=[step(.55,.85,a)*(1-step(.02,.2,b)),step(.7,.95,b)*(1-step(.02,.3,c))];stage.full=Math.max(...o);
+ shots.forEach((e,i)=>{const s=e.style;s.setProperty('--o',o[i].toFixed(3));s.setProperty('--s',say[i].toFixed(3));s.setProperty('--x',(i?step(.02,.35,c):step(.02,.25,b)).toFixed(3));e.classList.toggle('in-view',say[i]>.02);e.classList.toggle('live',o[i]>.6);
+  const v=films[i].v,want=near01&&(i?t>.36&&c<.95:a>.02&&b<.7);if(want!==films[i].on){films[i].on=want;if(!want)v.pause();else if(v.muted&&!navigator.connection?.saveData)v.play().catch(()=>{})}})};
+// scroll -> the two numbers of the 3D scene
+const view={story:0,drift:0,gather:0,ax:0,ay:0,mx:0,my:0,stage,calm,lift:.13,jump:true};let end=1,total=2,getY=2,titleY=0,sTop=1,sLen=1;
+// everything that leaves the screen burns away under the top bar
+const LIVE=calm?'main h2':'.get h2,#info';let live=[],deep=[],sparks=()=>{};
+const DEEP=[['.hero h1',26],['.hero p',14],['.hero .go',18],['.shot .say',16],['.get h2',18],['footer .mark',18]];
+const leave=y=>{for(const o of live){const b=o.t+o.h-y;if(b<-300||b>innerHeight*3){if(o.x){o.x=0;o.e.style.removeProperty('--x');o.e.classList.remove('burn')}continue}const x=clamp((66+o.r-b)/o.r);if(Math.abs(x-o.x)<.004&&x!==0&&x!==1||x===o.x)continue;if(!calm&&x>0&&x<1&&Math.abs(x-o.x)>.006){const n=small?2:4,e=o.t-y+o.h*clamp(1.6*x-.3);for(let i=0;i<n;i++)sparks(o.l+Math.random()*o.w,Math.max(60,e),1,70)}o.x=x;o.e.style.setProperty('--x',x.toFixed(3));o.e.classList.toggle('burn',x>0)}
+ const hx=clamp(y/(innerHeight*.62));if(hx!==leave.h){leave.h=hx;$('top').style.setProperty('--x',hx.toFixed(3))}};
+const lines=[...document.querySelectorAll('.story p')],when=[[.17,.29],[.55,.64],[.77,.9]];
+const measure=()=>{const y=scrollY,st=$('story').getBoundingClientRect();end=st.bottom+y-innerHeight;total=root.scrollHeight-innerHeight;{const g=$('get').getBoundingClientRect(),t=$('disc').getBoundingClientRect();getY=g.top+y;titleY=t.top+y+t.height/2}{const r=$('stage').getBoundingClientRect();sTop=r.top+y;sLen=r.height-innerHeight}live=[...document.querySelectorAll(LIVE)].map(e=>{const r=e.getBoundingClientRect();return{e,t:r.top+y,h:r.height,l:r.left,w:r.width,x:0,r:e.matches('h2')?(small?46:90):Math.min(420,r.height*.8+60)}});deep=DEEP.flatMap(([q,d])=>[...document.querySelectorAll(q)].map(e=>{const r=e.getBoundingClientRect();return{e,d,t:r.top+y,h:r.height}}));view.lift=innerWidth<820?.17:.115;scroll()};
+const scroll=()=>{const y=scrollY;leave(y);const s=clamp(y/end);view.story=s;view.drift=clamp((y-end)/Math.max(1,getY-end-innerHeight*.4));view.gather=clamp((y-getY+innerHeight*.95)/(innerHeight*.9));view.ay=1-(titleY-y)/innerHeight*2;view.ax=0;stage.to=clamp((y-sTop+innerHeight*.75)/(sLen+innerHeight*.75));near01=y>sTop-innerHeight&&y<sTop+sLen+innerHeight;
+ lines.forEach((p,i)=>{const[a,b]=when[i],o=step(a,a+.035,s)*(1-step(b,b+.035,s));p.style.opacity=o;p.classList.toggle('in-view',s>a+.004&&s<b+.035);p.style.setProperty('--x',step(b,b+.035,s).toFixed(3));p.style.transform=`scale(${1.12-.12*step(a,b,s)})`});
+ $('life').style.setProperty('--p',y/Math.max(1,total));$('bar0').classList.toggle('solid',y>innerHeight*.6);};
+addEventListener('scroll',scroll,{passive:true});addEventListener('resize',measure);addEventListener('load',measure);
+// the page leans: mouse on a computer, tilt or finger on a phone, and a slow drift when nobody touches it
+let ax=0,ay=0,held=0,base=null,tilt=false,v=0,py=scrollY;const aim=(x,y)=>{ax=Math.max(-1,Math.min(1,x));ay=Math.max(-1,Math.min(1,y));held=performance.now()};
+addEventListener('pointermove',e=>{if(e.pointerType==='mouse')aim(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2)},{passive:true});
+addEventListener('touchmove',e=>{if(!tilt){const t=e.touches[0];aim(t.clientX/innerWidth*2-1,1-t.clientY/innerHeight*2)}},{passive:true});
+const lean=e=>{if(e.gamma==null)return;tilt=true;const a=(screen.orientation?.angle||0)*Math.PI/180,g=e.gamma,b=e.beta;if(!base)base=[g,b];base[0]+=(g-base[0])*.004;base[1]+=(b-base[1])*.004;const dx=g-base[0],dy=b-base[1];aim((dx*Math.cos(a)+dy*Math.sin(a))/16,(dy*Math.cos(a)-dx*Math.sin(a))/-16)};
+const shake=e=>{const a=e.acceleration;if(a&&Math.hypot(a.x||0,a.y||0,a.z||0)>17&&performance.now()-(shake.t||0)>500){shake.t=performance.now();for(let i=0;i<9;i++)sparks(Math.random()*innerWidth,innerHeight*(.3+Math.random()*.6),14,260);root.classList.add('hit');setTimeout(()=>root.classList.remove('hit'),420)}};
+const listen=()=>{addEventListener('deviceorientation',lean);addEventListener('devicemotion',shake)};
+if(!calm&&small){listen();const D=window.DeviceOrientationEvent,b=$('move');if(D?.requestPermission)D.requestPermission().catch(()=>{if(tilt)return;b.hidden=false;b.onclick=()=>{b.hidden=true;D.requestPermission().catch(()=>{});window.DeviceMotionEvent?.requestPermission?.().catch(()=>{})}})}
+if(!calm){const go=t=>{requestAnimationFrame(go);if(t-held>2600){ax=Math.sin(t/2900)*.45;ay=Math.cos(t/3700)*.35}view.mx+=(ax-view.mx)*.07;view.my+=(ay-view.my)*.07;const y=scrollY;stage.t+=(stage.to-stage.t)*.13;if(Math.abs(stage.to-stage.t)<.0004)stage.t=stage.to;act();v+=(Math.max(-60,Math.min(60,y-py))-v)*.12;py=y;const vh=innerHeight;
+ for(const o of deep){if(o.t-y>vh+60||o.t+o.h-y<-60)continue;const k=`${(view.mx*o.d).toFixed(1)}px ${(-view.my*o.d*.6+v*o.d*.022).toFixed(1)}px`;if(k!==o.k){o.k=k;o.e.style.translate=k}}};requestAnimationFrame(go);
+ // a few sparks keep rising from whatever is hot on the screen
+ setInterval(()=>{if(document.hidden)return;const a=[...document.querySelectorAll('main .cut,#row i,.shot.live .go2 img')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.top>40&&r.bottom<innerHeight+40});const e=a[Math.random()*a.length|0];if(e){const r=e.getBoundingClientRect();sparks(r.left+r.width*(.15+.7*Math.random()),r.top+r.height*(.25+.5*Math.random()),2,46)}},small?420:240)}
+
+// embers follow the pointer, and every press throws sparks and a splash
+if(!calm){const c=$('fx'),g=c.getContext('2d'),P=[];let on=0,last=0,lx=0,ly=0;const fit=()=>{c.width=innerWidth;c.height=innerHeight};fit();addEventListener('resize',fit);
+ const add=(x,y,n,f)=>{for(let i=0;i<n&&P.length<260;i++){const a=Math.random()*6.283,v=f*(.25+Math.random());P.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-f*.25,l:1,d:.8+Math.random()*1.3,r:1+Math.random()*2.6})}if(!on){on=1;last=performance.now();requestAnimationFrame(run)}};sparks=add;
+ // the ragged edge that eats a part of the page as it burns
+ {const m=document.createElement('canvas');m.width=256;m.height=512;const x=m.getContext('2d');x.beginPath();x.moveTo(0,512);for(let i=0;i<=256;i+=2){const u=i/256*6.283;x.lineTo(i,256+Math.sin(u*2+1)*15+Math.sin(u*5+2)*11+Math.sin(u*13)*7+Math.sin(u*31+1)*5+(Math.random()-.5)*9)}x.lineTo(256,512);x.fill();root.style.setProperty('--ash',`url(${m.toDataURL()})`)}
+ const run=t=>{const d=Math.min(.05,(t-last)/1000);last=t;g.clearRect(0,0,c.width,c.height);g.globalCompositeOperation='lighter';for(let i=P.length;i--;){const p=P[i];p.l-=d*p.d;if(p.l<=0){P.splice(i,1);continue}p.vy-=26*d;p.vx*=1-d*1.6;p.vy*=1-d*1.6;p.x+=p.vx*d+Math.sin(t/160+i)*.35;p.y+=p.vy*d;g.fillStyle=`rgba(255,${50+p.l*p.l*150|0},${20+p.l*p.l*p.l*90|0},${p.l*.95})`;g.beginPath();g.arc(p.x,p.y,p.r*(.4+p.l*.6),0,7);g.fill()}if(P.length)requestAnimationFrame(run);else on=0};
+ if(!small)addEventListener('pointermove',e=>{const m=Math.hypot(e.clientX-lx,e.clientY-ly);if(m>16){add(e.clientX,e.clientY,1+Math.min(3,m/50|0),34);lx=e.clientX;ly=e.clientY}},{passive:true});
+ addEventListener('pointerdown',e=>{add(e.clientX,e.clientY,30,250);if(e.target.closest('a,button')){const i=document.createElement('i');i.className='splat';i.style.cssText=`left:${e.clientX}px;top:${e.clientY}px;rotate:${Math.random()*360|0}deg`;document.body.append(i);setTimeout(()=>i.remove(),700)}},{passive:true})}
+// cards and icons lean toward the pointer
+let near=null;if(!small&&!calm)addEventListener('pointermove',e=>{const b=e.target.closest?.('#row button,main .cut');if(b!==near){near?.style.setProperty('--tx',0);near?.style.setProperty('--ty',0);near=b}if(b){const r=b.getBoundingClientRect();b.style.setProperty('--tx',((e.clientX-r.left)/r.width-.5).toFixed(3));b.style.setProperty('--ty',((e.clientY-r.top)/r.height-.5).toFixed(3))}},{passive:true});
+words();measure();document.fonts?.ready.then(measure);
+view.shown=()=>root.classList.add('on');
+import('./scene.js').then(m=>{m.start($('sky'),view,small);m.suns($('suns'),view,small)}).catch(e=>console.warn('3D scene off:',e));
+</script></body></html>

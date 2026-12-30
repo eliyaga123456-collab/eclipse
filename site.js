@@ -89,8 +89,8 @@ $('share').onclick=()=>{const t=T[L],m=encodeURIComponent(t.msg+' '+URL0);load()
 const words=()=>{const t=T[L],r=document.documentElement;r.lang=L;r.dir=L==='he'?'rtl':'ltr';all('[data-t]').forEach(e=>{const x=t[e.dataset.t];if(e.tagName==='H2'){let n=0;e.setAttribute('aria-label',x);e.innerHTML=x.split(' ').map(w=>`<span style="all:unset;display:inline-block;white-space:nowrap" aria-hidden="true">${[...w].map(l=>`<span style="--n:${n++}">${l}</span>`).join('')}</span>`).join(' ')}else e.textContent=x});all('[data-a]').forEach(e=>e.setAttribute('aria-label',t[e.dataset.a]));$('lang').textContent=t.lang;all('video').forEach(label);core();if(view){place();spot()}};
 $('lang').onclick=()=>{L=L==='he'?'en':'he';try{localStorage.setItem('eclipse-lang',L)}catch(e){}words()};
 
-let last=0,T0=0,slow=0; const run=t=>{requestAnimationFrame(run);const raw=(t-last)/1000,dt=Math.min(.05,raw);last=t;if(document.hidden)return;T0+=calm?0:dt;
- if(raw<.2){slow+=(raw>.03?1:-.5);slow=Math.max(0,slow);if(slow>70&&px>.4){px*=.75;slow=0;fit()}}
+let last=0,T0=0,slow=0; const run=t=>{requestAnimationFrame(run);const raw=(t-last)/1000,dt=Math.min(.07,raw);last=t;if(document.hidden)return;T0+=calm?0:dt;
+ if(raw<1){slow+=(raw>.1?4:raw>.03?1:-.5);slow=Math.max(0,slow);if(slow>50&&px>.32){px*=.75;slow=0;fit()}}
  const k=calm?1:1-Math.exp(-dt*3.6);S.x+=(G.x-S.x)*k;S.y+=(G.y-S.y)*k;S.r+=(G.r-S.r)*k;S.c=S.c.map((v,i)=>v+(G.c[i]-v)*k);const o=calm?1:1-Math.exp(-dt*4.2);S.ox-=S.ox*o;S.oy-=S.oy*o;S.flash*=Math.exp(-dt*1.8);M.x+=(M.tx-M.x)*k;M.y+=(M.ty-M.y)*k;
  spin.v+=((goal-spin.a)*46-spin.v*8.5)*dt;spin.a+=spin.v*dt;if(calm)spin.a=goal;const R=$('orb').offsetWidth*.41;if(view==='get')W.forEach((b,i)=>{const a=(i*90-90-spin.a+(K[i]===sel?0:Math.sin(T0*.7+i*1.9)*5))*Math.PI/180,q=1+Math.sin(T0*1.1+i*2)*.012;b.style.transform=`translate(${Math.cos(a)*R*q}px,${Math.sin(a)*R*q}px)`});
  if(view==='poster')$('tilt').style.transform=`perspective(1100px) rotateY(${(M.x*16+Math.sin(T0*.8)*4).toFixed(2)}deg) rotateX(${(-M.y*12+Math.cos(T0*.63)*3).toFixed(2)}deg)`;

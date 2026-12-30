@@ -26,14 +26,17 @@ const place=()=>{const b=$('orb').getBoundingClientRect();G.x=b.left+b.width/2;G
 const fit=()=>{const c=$('fx'),k=Math.min(2,devicePixelRatio||1);c.width=innerWidth*k;c.height=innerHeight*k;c.getContext('2d').scale(k,k);place();spot()};
 const skip=()=>{if(intro<9){intro=9;sky.story=1;body.classList.remove('intro');try{sessionStorage.setItem('eclipse-seen','1')}catch(e){}}};
 if(!seen)body.classList.add('intro');
-import('./scene.js?v=6').then(m=>m.start($('sky'),sky,phone)).catch(e=>{console.warn('3D scene off:',e);$('sky').style.display='none';skip()});
+let ready=false;setTimeout(()=>ready||skip(),6500);
+new Promise(r=>setTimeout(r,seen?800:350)).then(()=>import('./scene.js?v=7')).then(m=>{sky.shown=()=>{ready=true;window.tShown=performance.now();body.classList.add('gl')};m.start($('sky'),sky,phone)}).catch(e=>{console.warn('3D scene off:',e);$('sky').style.display='none';skip()});
 
 /* sparks: small burning pieces, thrown by every press and drifting on their own */
 const g=$('fx').getContext('2d'),P=[];
 const burst=(x,y,n,f,up=0)=>{for(let i=0;i<n&&P.length<240;i++){const a=Math.random()*6.283,v=f*(.2+Math.random());P.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-up,l:1,d:.7+Math.random()*1.2,r:1+Math.random()*3.2,a:Math.random()*6,w:Math.random()*8-4})}};
 // the broken ring: cut stones stand in order around the eclipse; a press throws them out and they find their places again
 const rnd=(n=>()=>{n=(n*16807)%2147483647;return n/2147483647})(77),RING=[];
-[[24,1.49,.178,.05],[12,2.03,.15,-.028]].forEach(([n,R,z,w],b)=>{for(let i=0;i<n;i++){const big=i%3===0,q=z*(b?(big?1.5:.8):1),pts=[[-1,-.1],[-.45,-.42-rnd()*.2],[.35,-.38-rnd()*.22],[1,-.05+rnd()*.15],[.3,.34+rnd()*.2],[-.5,.3+rnd()*.2]];RING.push({a:i/n*6.2832,R:R+(b&&big?.06:0),q,w,b,pts,rx:-.25+rnd()*.4,ry:-.12+rnd()*.2,ph:rnd()*6.28,x:0,y:0,vx:0,vy:0})}});
+[[20,1.49,.09,.05],[40,1.49,.034,.05],[phone?22:46,1.67,.017,.034],[phone?14:30,1.33,.013,.075]].forEach(([n,R,z,w],b)=>{for(let i=0;i<n;i++){const pts=[[-1,-.1],[-.45,-.42-rnd()*.2],[.35,-.38-rnd()*.22],[1,-.05+rnd()*.15],[.3,.34+rnd()*.2],[-.5,.3+rnd()*.2]];RING.push({a:(i+(b===1?.25+(i%2?.12:-.12):b>1?rnd()*.7:0))/n*6.2832,R:R+(b?(rnd()-.5)*(b>1?.09:.07):0),q:z*(b?.7+rnd()*.7:.86+.3*(i%2)),w,b,pts,ph:rnd()*6.28,z:(rnd()-.5)*60,vt:.15+rnd()*.35,x:0,y:0,vx:0,vy:0,sx:0,sy:0,s:0,ax:0,ay:0,az:0})}});
+// each platform is a small world of its own, with two little moons
+const PL=K.map((k,i)=>({k,x:0,y:0,r:1,on:0,m:[0,1].map(n=>({n,sx:0,sy:0,z:0,s:0,ax:0,ay:0,az:0}))})),DIAL={x:0,y:0,r:1,a:0,flash:0,rocks:[...RING,...PL.flatMap(p=>p.m)],worlds:PL};sky.dial=DIAL;
 const stone=(x,y,q,rot,tilt,pts,rx,ry,al,lit)=>{const c=Math.cos(rot),n=Math.sin(rot),f=(u,v)=>[x+(u*c-v*tilt*n)*q,y+(u*n+v*tilt*c)*q],P2=pts.map(p=>f(...p)),m=f(rx,ry),[r,gg,b]=S.c;
  for(let i=0;i<P2.length;i++){const A=P2[i],B=P2[(i+1)%P2.length],ex=B[0]-A[0],ey=B[1]-A[1],l=Math.hypot(ex,ey)||1,mx=(A[0]+B[0])/2,my=(A[1]+B[1])/2;let nx=ey/l,ny=-ex/l;if(nx*(mx-m[0])+ny*(my-m[1])<0){nx=-nx;ny=-ny}const tx=S.x-x,ty=S.y-y,d=Math.hypot(tx,ty)||1,k=Math.max(0,(nx*tx+ny*ty)/d),L=lit*(.05+.95*k*k);
   g.fillStyle=`rgba(${14+L*(60+195*r)|0},${9+L*(30+190*gg)|0},${11+L*(26+185*b)|0},${al})`;g.beginPath();g.moveTo(...A);g.lineTo(...B);g.lineTo(...m);g.closePath();g.fill();
@@ -81,10 +84,10 @@ const words=()=>{const t=T[L],r=document.documentElement;r.lang=L;r.dir=L==='he'
 $('lang').onclick=()=>{L=L==='he'?'en':'he';try{localStorage.setItem('eclipse-lang',L)}catch(e){}words()};
 
 let last=0,T0=0,ringA=0;const ease=x=>x*x*(3-2*x);const run=t=>{requestAnimationFrame(run);const wall=Math.min(.5,(t-last)/1000),dt=Math.min(.07,wall);last=t;if(document.hidden)return;T0+=calm?0:dt;const k=calm?1:1-Math.exp(-dt*3.6);
- if(intro<9){intro+=wall;sky.story=clamp(intro/5.2);if(intro>3.6)body.classList.remove('intro');if(intro>6){skip()}}
+ if(intro<9){if(ready)intro+=Math.min(wall,.3);sky.story=clamp(intro/5.2);if(intro>3.6)body.classList.remove('intro');if(intro>6){skip()}}
  const home=view==='get';crackT+=dt;gat+=((home&&intro>=9?1:0)-gat)*(1-Math.exp(-dt*(home?2.2:3)));if(calm)gat=home?1:0;sky.gather=clamp(gat*1.02)-(home&&crackT<1.1?.5*Math.sin(Math.PI*crackT/1.1)*gat:0);if(!home)sky.drift+=(WAY[view]+Math.sin(T0*.11)*.06-sky.drift)*(1-Math.exp(-dt*1.6));sky.mx=M.x;sky.my=-M.y;
  S.x+=(G.x-S.x)*k;S.y+=(G.y-S.y)*k;S.r+=(G.r-S.r)*k;S.flash*=Math.exp(-dt*1.8);M.x+=(M.tx+Math.sin(T0*.31)*.12-M.x)*k;M.y+=(M.ty+Math.cos(T0*.27)*.1-M.y)*k;
- spin.v+=((goal-spin.a)*46-spin.v*8.5)*dt;spin.a+=spin.v*dt;if(calm)spin.a=goal;const R=$('orb').offsetWidth*.41;if(home)W.forEach((b,i)=>{const a=(i*90-90-spin.a+(K[i]===sel?0:Math.sin(T0*.7+i*1.9)*5))*Math.PI/180,q=1+Math.sin(T0*1.1+i*2)*.012;b.style.transform=`translate(${Math.cos(a)*R*q}px,${Math.sin(a)*R*q}px)`});
+ spin.v+=((goal-spin.a)*46-spin.v*8.5)*dt;spin.a+=spin.v*dt;if(calm)spin.a=goal;const R=$('orb').offsetWidth*.41;if(home)W.forEach((b,i)=>{const a=(i*90-90-spin.a+(K[i]===sel?0:Math.sin(T0*.7+i*1.9)*5))*Math.PI/180,q=1+Math.sin(T0*1.1+i*2)*.012;b.px=Math.cos(a)*R*q;b.py=Math.sin(a)*R*q;b.style.transform=`translate(${Math.cos(a)*R*q}px,${Math.sin(a)*R*q}px)`});
  for(const n of['x','y','s']){const q=n==='s'?'hs':'h'+n;sky[q]+=(HO[n]-sky[q])*k}
  // a film flies out of the black hole behind it, and falls back into it when another tab opens
  FI.t+=wall;BY.t+=wall;const ry=M.x*26+Math.sin(T0*.7)*7,rx=-M.y*18+Math.cos(T0*.53)*4;
@@ -92,10 +95,11 @@ let last=0,T0=0,ringA=0;const ease=x=>x*x*(3-2*x);const run=t=>{requestAnimation
  if(BY.el&&BY.el!==FI.el&&BY.t<.65){const p=clamp(BY.t/.55),e=p*p;BY.el.style.transform=`perspective(1200px) rotateY(${ry-e*160}deg) rotateZ(${e*170}deg) scale(${1-e*.98})`;BY.el.style.opacity=1-e*e}
  document.documentElement.style.setProperty('--lx',(-M.x*1.5+Math.sin(T0*.6)*.45).toFixed(3));document.documentElement.style.setProperty('--ly',(.75-M.y*.8).toFixed(3));
  g.clearRect(0,0,innerWidth,innerHeight);
- ringA+=((home&&intro>3.6?1:0)-ringA)*k;if(ringA>.02)for(const o of RING){const a=o.a+T0*o.w+M.x*.12,br=1+Math.sin(T0*.8+o.ph)*.008,hx=S.x+Math.cos(a)*S.r*o.R*br*(2-ringA)+M.x*(o.b?-22:-9),hy=S.y+Math.sin(a)*S.r*o.R*br*(2-ringA)+M.y*(o.b?-22:-9);o.vx+=(-o.x*20-o.vx*4.2)*dt;o.vy+=(-o.y*20-o.vy*4.2)*dt;o.x+=o.vx*dt;o.y+=o.vy*dt;o.sx=hx+o.x;o.sy=hy+o.y;
-  const away=Math.min(1,Math.hypot(o.x,o.y)/90),q=S.r*o.q;if(o.sx<-q||o.sy<-q||o.sx>innerWidth+q||o.sy>innerHeight+q)continue;stone(o.sx,o.sy,q,a+(o.b?0:1.5708)+Math.sin(T0*.6+o.ph)*.05+away*o.ph,.82+.18*Math.sin(T0*.9+o.ph*2),o.pts,o.rx,o.ry,(o.b?.8:1)*ringA,(o.b?.6:1)*(.85+S.flash*.6))}
+ ringA+=((home&&!body.classList.contains('intro')?1:0)-ringA)*k;DIAL.x=S.x;DIAL.y=S.y;DIAL.r=S.r;DIAL.a=ringA<.02?0:ringA;DIAL.flash=S.flash;
+ if(ringA>.02){for(const o of RING){const a=o.a+T0*o.w+M.x*.12,br=(1+Math.sin(T0*.8+o.ph)*.008)*(2-ringA),d=o.b>1?-20:-9;o.vx+=(-o.x*20-o.vx*4.2)*dt;o.vy+=(-o.y*20-o.vy*4.2)*dt;o.x+=o.vx*dt;o.y+=o.vy*dt;o.sx=S.x+Math.cos(a)*S.r*o.R*br+M.x*d+o.x;o.sy=S.y+Math.sin(a)*S.r*o.R*br+M.y*d+o.y;const away=Math.min(3,Math.hypot(o.x,o.y)/70);o.s=S.r*o.q*(1+away*.25);o.az=a+1.5708+Math.sin(T0*.5+o.ph)*.12+away*o.ph*.4;o.ax=T0*o.vt+o.ph+away;o.ay=o.b?T0*o.vt*.7+o.ph:Math.sin(T0*.4+o.ph)*.5}
+  const c=$('orb').getBoundingClientRect(),cx=c.left+c.width/2,cy=c.top+c.height/2;PL.forEach((p,i)=>{p.on+=((p.k===sel?1:0)-p.on)*k;p.x=cx+(W[i].px||0);p.y=cy+(W[i].py||0);p.r+=(c.width*(.079+.004*p.on)*(W[i].matches(':active')?.8:W[i].matches(':hover')?1.12:1)*(.4+.6*ringA)-p.r)*Math.min(1,dt*14);p.m.forEach(m=>{const u=T0*(m.n?-.75:1.05)+i*1.7+m.n*2.6,R=p.r*(1.42+m.n*.26),t=m.n?-.5:.42,x=Math.cos(u)*R,y=Math.sin(u)*R*.34;m.sx=p.x+x*Math.cos(t)-y*Math.sin(t);m.sy=p.y+x*Math.sin(t)+y*Math.cos(t);m.z=Math.sin(u)*80;m.s=p.r*(m.n?.085:.13);m.ax=u*2;m.ay=u;m.az=u})})}
  leaves(dt);
- for(let i=P.length;i--;){const p=P[i];p.l-=dt*p.d;if(p.l<=0){P.splice(i,1);continue}p.vx*=1-dt*2;p.vy=p.vy*(1-dt*2)+60*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.a+=p.w*dt;stone(p.x,p.y,p.r*2.2*Math.min(1,p.l*2),p.a,.5+.5*Math.sin(p.a*1.7),RING[i%30].pts,-.1,0,Math.min(1,p.l*2),1.3)}
+ for(let i=P.length;i--;){const p=P[i];p.l-=dt*p.d;if(p.l<=0){P.splice(i,1);continue}p.vx*=1-dt*2;p.vy=p.vy*(1-dt*2)+60*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.a+=p.w*dt;stone(p.x,p.y,p.r*2.2*Math.min(1,p.l*2),p.a,.5+.5*Math.sin(p.a*1.7),RING[i%20].pts,-.1,0,Math.min(1,p.l*2),1.3)}
 };
 all('.film').forEach(f=>{for(let i=1;i<=9;i++){const s=document.createElement('i');s.className='slab';s.style.transform=`translateZ(${-i*3.4}px)`;s.style.setProperty('--d',i/9);f.prepend(s)}});
 words();go(location.hash.slice(1)||'get');fit();S.x=G.x;S.y=G.y;S.r=G.r;addEventListener('resize',fit);document.fonts?.ready.then(fit);requestAnimationFrame(run);

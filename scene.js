@@ -144,6 +144,39 @@ export function start(canvas, view, small) {
   const screen = () => { if (!stage || view.calm || stage.a <= 0 || stage.c >= 1 || stage.full > .999) return; const D = H / 2 / Math.tan(eye.fov * Math.PI / 360); eye.aspect = W / H; eye.position.set(view.mx * W * .03, view.my * H * .03, D).multiplyScalar(1); eye.position.x *= 1 - stage.full; eye.position.y *= 1 - stage.full; const calmK = Math.min(1, Math.max(1 - stage.a, Math.sin(Math.min(1, stage.b) * Math.PI), stage.c) * 3); eye.position.x *= calmK; eye.position.y *= calmK; eye.updateProjectionMatrix();
     stage.box.forEach((e, i) => { const r = e.getBoundingClientRect(); (i ? gu.uB : gu.uA).value.set(r.left + r.width / 2 - W / 2, H / 2 - r.top - r.height / 2, r.width, r.height); const v = stage.video[i]; (i ? gu.tB : gu.tA).value = !still && v.readyState >= 2 && (v.currentTime > 1.2 || !v.muted) ? moving[i] : posters[i]; });
     gu.uP.value.set(stage.a, stage.b, stage.c); gu.uV.value.set(W, H, D); renderer.autoClear = false; renderer.clearDepth(); try { renderer.render(over, eye); } catch (e) { still = true; } renderer.autoClear = true; };
+  // ---------- the dial: four small worlds and a belt of real rocks, measured in screen pixels ----------
+  const dial = new THREE.Scene(), flat = new THREE.OrthographicCamera(0, 1, 0, 1, -1000, 1000), KINDS = 4, MAX = 60; flat.position.z = 0;
+  const rockG = k => { const g = new THREE.IcosahedronGeometry(1, small ? 2 : 3), p = g.attributes.position, v = new THREE.Vector3(); const cut = Array.from({ length: 9 }, (_, i) => { const a = i * 2.4 + k * 1.7, y = 1 - (i + .5) / 4.5; return [new THREE.Vector3(Math.cos(a) * Math.sqrt(1 - y * y), y, Math.sin(a) * Math.sqrt(1 - y * y)), .62 + .24 * Math.abs(Math.sin(i * 5.3 + k * 3.1))]; });
+    for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); let r = 1; for (const [n, d] of cut) { const q = v.dot(n); if (q > .01) r = Math.min(r, d / q); } r *= 1 + .05 * Math.sin(v.x * 9 + k) * Math.sin(v.y * 8 + 2 * k) * Math.sin(v.z * 10); v.multiplyScalar(r); p.setXYZ(i, v.x * (1.25 - k * .06), v.y * (.78 + k * .05), v.z * .9); } g.computeVertexNormals(); return g; };
+  const ru = { tC: { value: tC }, uO: { value: new THREE.Vector3() }, uF: { value: 0 }, uA: { value: 0 } };
+  const rockM = mat(ru, `varying vec3 vN,vL,vW;varying float vH;attribute float heat;void main(){vL=position;vH=heat;mat3 m=mat3(instanceMatrix);vN=normalize(m*normal);vec4 w=instanceMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+    `uniform sampler2D tC;uniform vec3 uO;uniform float uF,uA;varying vec3 vN,vL,vW;varying float vH;void main(){vec3 N=normalize(vN),d=uO-vW;float D=length(d.xy)/max(uO.z,1.);vec3 L=normalize(vec3(d.xy/max(length(d.xy),1.),.32));
+      float a=fbm(vL*2.6+vH*9.),f=n3(vL*17.+vH*5.);vec3 q=normalize(N+(vec3(f,n3(vL*17.+7.),n3(vL*17.+13.))-.5)*.75);float l=max(dot(q,L),0.),k=max(dot(q,normalize(vec3(-.45,-.75,.6))),0.);
+      vec3 c=vec3(.40,.34,.33)*(.45+.8*a)*(k*.75+.05)+vec3(1.,.30,.13)*l*(1.15/(.5+.5*D))*(.5+.8*a);
+      float seam=smoothstep(.085,.0,abs(fbm(vL*1.7+vH*21.)-.47))*step(.35,vH);c=c*(1.-seam*.7)+fire(seam*(.5+.22*sin(uT*1.6+vH*40.)+uF*.5))*seam;
+      c+=vec3(1.,.42,.2)*pow(1.-max(N.z,0.),3.)*(.25+.7*max(dot(N,L),0.));gl_FragColor=vec4(c,uA);}`, { transparent: true, side: THREE.BackSide });
+  const belt = Array.from({ length: KINDS }, (_, k) => { const g = rockG(k); g.setAttribute('heat', new THREE.InstancedBufferAttribute(Float32Array.from({ length: MAX }, (_, i) => (i * .618 + k * .27) % 1), 1)); const m = new THREE.InstancedMesh(g, rockM, MAX); m.frustumCulled = false; m.renderOrder = 1; dial.add(m); return m; });
+  const planets = [0, 1, 2, 3].map(k => { const m = new THREE.Mesh(quad, mat({ tC: { value: tC }, uK: { value: k }, uO: { value: new THREE.Vector2() }, uOn: { value: 0 }, uA: { value: 0 }, uPx: { value: .02 } }, `varying vec2 vU;void main(){vU=uv*2.-1.;gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.);}`,
+    `uniform sampler2D tC;uniform float uK,uOn,uA,uPx;uniform vec2 uO;varying vec2 vU;void main(){vec2 p=vU*2.6;float r=length(p),in1=1.-smoothstep(1.-uPx,1.+uPx,r);vec3 c=vec3(0.);float al=0.;
+      vec3 N=vec3(p,sqrt(max(0.,1.-r*r)));float ang=uT*(.16+.03*uK)+uK*2.,ca=cos(ang),sa=sin(ang);float ti=.35;vec3 q=vec3(N.x,N.y*cos(ti)-N.z*sin(ti),N.y*sin(ti)+N.z*cos(ti));q=vec3(q.x*ca+q.z*sa,q.y,-q.x*sa+q.z*ca);
+      vec3 L=normalize(vec3(uO,.42));vec3 b;float hot=0.,sp=0.,a=fbm(q*2.4+uK*7.);
+      if(uK<.5){float s=smoothstep(.10,.0,abs(fbm(q*2.1+3.)-.48));b=vec3(.20,.13,.12)*(.4+a);hot=s*(.75+.25*sin(uT*1.4+a*20.));}
+      else if(uK<1.5){float w=fbm(vec3(q.x*1.5,q.y*5.+fbm(q*3.)*1.6,q.z*1.5));b=mix(vec3(.30,.05,.03),vec3(.95,.52,.34),smoothstep(.25,.7,w));}
+      else if(uK<2.5){vec2 uv=vec2(atan(q.x,q.z)/6.2831853+.5,asin(clamp(q.y,-1.,1.))/3.14159+.5);b=vec3(1.12,1.02,.96)*textureLod(tC,uv,2.).rgb*1.25;}
+      else{float s=smoothstep(.05,.0,abs(n3(q*3.4)-.5));b=vec3(.07,.05,.065)+vec3(.55,.2,.17)*s*.55;sp=pow(max(dot(reflect(vec3(0.,0.,-1.),normalize(N+(a-.5)*.25)),L),0.),14.)*1.1;}
+      float l=max(dot(normalize(N+(a-.5)*.5),L),0.);c=b*(l*vec3(1.25,.92,.82)+vec3(1.,.62,.55)*(.12+.42*max(dot(N,normalize(vec3(-.5,-.7,.6))),0.)))+sp*vec3(1.,.7,.55)+fire(hot*.8)*hot*(1.-uOn);
+      c+=vec3(1.,.28,.12)*pow(1.-N.z,2.6)*(.22+.9*max(dot(N.xy,normalize(uO+1e-4)),0.));
+      c*=1.-.42*exp(-dot(p,p)*3.2);                       // a calm middle for the sign
+      c=mix(c,vec3(.012,.002,.002)+vec3(1.,.42,.2)*pow(1.-N.z,5.)*.9,uOn);c*=in1;al=in1;
+      float o=max(r-1.,0.),t=atan(p.y,p.x);vec3 e=vec3(cos(t),sin(t),0.);float ray=fbm(vec3(e.xy*2.2,uT*.35-o*1.3)),fl=fbm(vec3(e.xy*3.6,uT*.8-o*2.4));
+      float air=exp(-o*9.)*.30*(.4+max(dot(p/max(r,.01),normalize(uO+1e-4)),0.)),cor=exp(-o*(3.6-ray*2.6))*(.35+1.1*ray)+exp(-o*16.)*1.2*(.6+fl);
+      float bead=exp(-pow(length(p-vec2(cos(uT*.5),sin(uT*.5)))*4.2,2.));vec3 g=mix(vec3(1.,.22,.1)*air,fire(clamp(cor*.95,0.,1.))*1.15+vec3(1.,.8,.66)*bead,uOn);g*=smoothstep(2.6,1.7,r);
+      c+=g*(1.-in1*(1.-uOn*bead*.6));gl_FragColor=vec4(c*uA,al*uA);}`, { transparent: true, side: THREE.BackSide, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })); m.frustumCulled = false; m.renderOrder = 2; dial.add(m); return m; });
+  const mt = new THREE.Matrix4(), qt = new THREE.Quaternion(), eu = new THREE.Euler(), vp = new THREE.Vector3(), vs = new THREE.Vector3();
+  const drawDial = () => { const d = view.dial; if (!d || d.a < .02) return; flat.right = W; flat.bottom = H; flat.updateProjectionMatrix(); ru.uO.value.set(d.x, d.y, d.r); ru.uA.value = d.a; ru.uF.value = d.flash; const n = [0, 0, 0, 0];
+    d.rocks.forEach((o, i) => { const k = i % KINDS; if (n[k] >= MAX) return; mt.compose(vp.set(o.sx, o.sy, o.z), qt.setFromEuler(eu.set(o.ax, o.ay, o.az)), vs.setScalar(o.s)); belt[k].setMatrixAt(n[k]++, mt); }); belt.forEach((m, k) => { m.count = n[k]; m.instanceMatrix.needsUpdate = true; });
+    d.worlds.forEach((w, i) => { const m = planets[i], u = m.material.uniforms, ox = d.x - w.x, oy = d.y - w.y, l = Math.hypot(ox, oy) || 1; m.position.set(w.x, w.y, 0); m.scale.setScalar(w.r * 5.2 / 1); u.uO.value.set(ox / l, oy / l); u.uOn.value = w.on; u.uA.value = d.a; u.uPx.value = 1.2 / (w.r * renderer.getPixelRatio()); });
+    renderer.autoClear = false; renderer.clearDepth(); renderer.render(dial, flat); renderer.autoClear = true; };
   let W = 0, H = 0, sc = .8, was = 0, slow = 0, cnt = 0;
   const size = () => { const w = canvas.clientWidth, h = canvas.clientHeight; if (w === W && h === H && sc === was) return; W = w; H = h; was = sc; const px = Math.min(devicePixelRatio || 1, small ? 1.6 : 1.5) * sc; renderer.setPixelRatio(px); renderer.setSize(w, h, false); composer?.setPixelRatio(px); composer?.setSize(w, h); bloom?.setSize(w * px / 2, h * px / 2); cam.aspect = w / h; cam.updateProjectionMatrix(); embers.material.uniforms.uPx.value = px * h / 700; };
 
@@ -152,7 +185,7 @@ export function start(canvas, view, small) {
   const frame = ms => {
     requestAnimationFrame(frame); const dt = Math.min(.05, (ms - last) / 1000); last = ms; if (document.hidden) return; size(); if (!W) return;
     // keep it smooth on any machine: fewer pixels when frames are late, more when there is time
-    const real = (ms - prev) / 1000; prev = ms; if (real < 1) { slow += real; if (++cnt === 24 || slow > 1) { const m = slow / cnt; if (m > .024 && sc > .4) sc = Math.max(.4, sc * .82); else if (m < .0175 && sc < 1) sc = Math.min(1, sc * 1.08); slow = cnt = 0; } }
+    const real = (ms - prev) / 1000; prev = ms; if (real < 1) { slow += real; if (++cnt === 24 || slow > 1) { const m = slow / cnt; if (m > .024 && sc > .5) sc = Math.max(.5, sc * .82); else if (m < .0175 && sc < 1) sc = Math.min(1, sc * 1.08); slow = cnt = 0; } }
     const calm = view.calm; if (!calm) time.value += dt; const k = view.jump ? 1 : 1 - Math.exp(-Math.min(.4, real) * 6), k2 = view.jump ? 1 : 1 - Math.exp(-Math.min(.4, real) * 16); view.jump = false;
     s += (view.story - s) * k; q += (view.drift - q) * k; g += (view.gather - g) * k; ax += (view.ax - ax) * k2; ay += (view.ay - ay) * k2;
     // first an ordinary bright moon; its light walks away and the eclipse opens behind it; then the old story runs on t
@@ -178,10 +211,12 @@ export function start(canvas, view, small) {
     hitFire.visible = hit > .001; hitFire.quaternion.copy(cam.quaternion); hitFire.scale.setScalar(mix(.9, 2.6, crack)); hitFire.material.uniforms.uK.value = hit * .9; hitFire.material.uniforms.uR.value = .55 + .12 * Math.sin(T * 13);
     boom.visible = u > 0 && u < .7; boom.quaternion.copy(cam.quaternion); boom.scale.setScalar(mix(1.6, 9.5, out)); boom.material.uniforms.uK.value = step(0, .05, u) * (1 - step(.16, .66, u)) * 1.15; boom.material.uniforms.uR.value = mix(.6, 1, u);
     embers.material.uniforms.uB.value = out; embers.material.uniforms.uAct.value = t > .92 ? step(.92, 1, t) : 0;
-    if (composer) { fin.uniforms.uS.value = shake * 9; bloom.strength = mix(.62, .5, fly); composer.render(); } else renderer.render(scene, cam); screen();
+    if (composer) { fin.uniforms.uS.value = shake * 9; bloom.strength = mix(.62, .5, fly); composer.render(); } else renderer.render(scene, cam); drawDial(); screen();
     view.shown?.(); view.shown = null;
   };
-  requestAnimationFrame(frame);
+  // prepare every shader beside the page, so the page itself never freezes; then begin
+  let begun = false; const begin = () => { if (!begun) { begun = true; requestAnimationFrame(frame); } };
+  Promise.all([[scene, cam], [dial, flat]].map(([s, c]) => renderer.compileAsync(s, c))).then(begin, begin); setTimeout(begin, 9000);
 }
 
 // A screen cut into uneven pieces: neighbours share the same ragged edge, so they close without a gap.

@@ -205,8 +205,8 @@ function shards(n) {
 // The three small eclipses over the downloads. The dark disc slides in front of the light; the chosen one burns.
 export function suns(canvas, view, small) {
   const row = canvas.parentNode.querySelector('.row'), r = new THREE.WebGLRenderer({ canvas, alpha: true, premultipliedAlpha: true }), cam = new THREE.Camera(), scene = new THREE.Scene(); r.outputColorSpace = THREE.LinearSRGBColorSpace;
-  const u = { uT: { value: 0 }, uC: { value: [0, 1, 2].map(() => new THREE.Vector4()) }, uK: { value: new THREE.Vector3() }, uL: { value: new THREE.Vector2() }, uIn: { value: 0 } };
-  scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: u, transparent: true, blending: THREE.NoBlending, vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `uniform float uT,uIn;uniform vec4 uC[3];uniform vec3 uK;uniform vec2 uL;
+  const u = { uT: { value: 0 }, uC: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uK: { value: new THREE.Vector4() }, uL: { value: new THREE.Vector2() }, uIn: { value: 0 } };
+  scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: u, transparent: true, blending: THREE.NoBlending, vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: `uniform float uT,uIn;uniform vec4 uC[4];uniform vec4 uK;uniform vec2 uL;
     float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
     float fb(vec2 p){return n(p)*.55+n(p*2.1+7.)*.3+n(p*4.3+3.)*.15;}
     vec4 one(vec4 s,float k,float id){vec2 p=(gl_FragCoord.xy-s.xy)/s.z;float r=length(p);if(r>2.2)return vec4(0.);float t=smoothstep(id*.14,.62+id*.14,uIn),sh=(1.-t);vec2 e=p/max(r,.001);float x=max(r-.97,0.);
@@ -214,12 +214,12 @@ export function suns(canvas, view, small) {
       vec3 c=vec3(1.,.08,.05)*g*(.5+k*.75)+vec3(1.,.38,.17)*g*g*(.25+k*.8)+vec3(1.,.84,.7)*rim*(.35+k*.75)*(.6+w2)+vec3(1.,.88,.78)*dia*(.35+k*1.5);
       float disc=1.-smoothstep(.965,.99,length(p-vec2(1.5,-.9)*sh*sh)),sun=1.-smoothstep(.96,.99,r);c=mix(c,vec3(1.,.30,.13)*(.75+.5*w2),sun);c=mix(c,vec3(.018,.004,.007)+vec3(.16,.01,.015)*pow(clamp(length(p),0.,1.),7.)*(.4+k),disc);
       float a=clamp(max(max(c.r,c.g),max(disc,sun)),0.,1.)*smoothstep(2.15,1.2,r)*smoothstep(0.,.2,uIn*1.6-id*.2);return vec4(min(c,1.)*smoothstep(2.15,1.2,r)*smoothstep(0.,.2,uIn*1.6-id*.2),a);}
-    void main(){vec4 a=one(uC[0],uK.x,0.),b=one(uC[1],uK.y,1.),c=one(uC[2],uK.z,2.);gl_FragColor=max(a,max(b,c));}` })));
+    void main(){vec4 a=one(uC[0],uK.x,0.),b=one(uC[1],uK.y,1.),c=one(uC[2],uK.z,2.),d=one(uC[3],uK.w,3.);gl_FragColor=max(max(a,d),max(b,c));}` })));
   let on = false, last = 0, W = 0, seen = 0; new IntersectionObserver(e => { on = e[0].isIntersecting; seen = e[0].intersectionRatio; }, { threshold: [0, .3, .6, .9] }).observe(canvas);
   const go = t => { requestAnimationFrame(go); const dt = Math.min(.05, (t - last) / 1000); last = t; if (!on || document.hidden) { if (!on) u.uIn.value = 0; return; }
     const q = canvas.getBoundingClientRect(), px = Math.min(devicePixelRatio || 1, small ? 1.5 : 1); if (Math.abs(W - q.width) > 1) { W = q.width; r.setPixelRatio(px); r.setSize(q.width, q.height, false); }
     if (!view.calm) u.uT.value += dt; if (seen > .55 || u.uIn.value > 0) u.uIn.value = view.calm ? 1.4 : Math.min(1.4, u.uIn.value + dt * .75); const v = [];
     row.querySelectorAll('button').forEach((b, i) => { const o = b.firstElementChild.getBoundingClientRect(); u.uC.value[i].set((o.left + o.width / 2 - q.left) * px, (q.bottom - o.top - o.height / 2) * px, o.width * .5 * px, 0); v[i] = b.matches('[aria-pressed=true]') ? 1 : b.matches(':hover') ? .7 : .12; });
-    const k = 1 - Math.exp(-dt * 6), K = u.uK.value; K.x += (v[0] - K.x) * k; K.y += (v[1] - K.y) * k; K.z += (v[2] - K.z) * k; r.render(scene, cam); };
+    const k = 1 - Math.exp(-dt * 6), K = u.uK.value; K.x += (v[0] - K.x) * k; K.y += (v[1] - K.y) * k; K.z += (v[2] - K.z) * k; K.w += (v[3] - K.w) * k; r.render(scene, cam); };
   requestAnimationFrame(go);
 }

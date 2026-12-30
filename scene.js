@@ -23,7 +23,8 @@ const bytes = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i
 const points = (d, s) => { const q = new Int16Array(bytes(d)), f = new Float32Array(q.length); for (let i = 0; i < q.length; i++) f[i] = q[i] * s; return f; };
 
 export function start(canvas, view, small) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !view.lite, powerPreference: small ? 'default' : 'high-performance' });
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); view.lost?.(); });
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;   // the shaders below already give screen colours
   renderer.setClearColor(0x050102);
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(35, 1, .05, 80);
@@ -77,22 +78,29 @@ export function start(canvas, view, small) {
   // corona behind the moon
   const quad = new THREE.PlaneGeometry(1, 1), QV = `varying vec2 vU;void main(){vU=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
   // ---------- the boss's black hole, the same one as in the game: light is bent around the ball step by step, a violet disc runs into it ----------
-  let hq = 1; const holeT = new THREE.WebGLRenderTarget(8, 8, { depthBuffer: false, type: THREE.HalfFloatType }), holeS = new THREE.Scene(), hu = { uIn: { value: 1.95 }, uOut: { value: 17.4 }, uH: { value: .95 }, uSp: { value: 0 }, uN: { value: small ? 46 : 60 }, uCn: { value: new THREE.Vector2() }, uUn: { value: 1 }, uAn: { value: 0 } }; let holeOk = false, tick = 0;
-  const full = new THREE.Mesh(quad, mat(hu, `varying vec2 vU;void main(){vU=uv;gl_Position=vec4(uv*2.-1.,0.,1.);}`, `uniform float uIn,uOut,uH,uSp;uniform int uN;uniform vec2 uCn;uniform float uUn,uAn;varying vec2 vU;
-    float b2(vec2 p){return n3(vec3(p,3.))*.57+n3(vec3(p*2.1,9.))*.29+n3(vec3(p*4.3,15.))*.14;}
-    void main(){vec2 p=(gl_FragCoord.xy-uCn)/uUn;float ca=cos(uAn),sa=sin(uAn);p=vec2(p.x*ca+p.y*sa,p.y*ca-p.x*sa);float b0=length(p);gl_FragColor=vec4(0.);if(b0>18.||abs(p.y)>7.8)return;float T=uT*.55+uSp;
-      vec3 nn=normalize(vec3(.07,.98,-.17)),e1=normalize(cross(nn,vec3(0.,0.,1.))),e2=cross(nn,e1),x=vec3(p,-sqrt(max(.1,326.-b0*b0))),v=vec3(0.,0.,1.),hh=cross(x,v);float h2=dot(hh,hh),A=0.,mr=99.;vec3 col=vec3(0.);bool eaten=false;float d0=dot(x,nn);
-      for(int i=0;i<uN;i++){float r=length(x);mr=min(mr,r);if(r<1.){eaten=true;break;}if(x.z>18.||A>.985)break;
-        float s=min(clamp(.2*r,.10,1.7),.3+.6*abs(d0));v+=-1.5*h2*x/pow(max(r,.35),5.)*s;vec3 y=x+v*s;float d1=dot(y,nn);
-        if(d0*d1<0.){vec3 c=mix(x,y,d0/(d0-d1));float q=length(c);if(q>uIn&&q<17.6){vec2 k=vec2(dot(c,e1),dot(c,e2))/q;float an=log(q)*3.1+T*2.3,ss=sin(an),cc=cos(an);vec2 w=vec2(k.x*cc-k.y*ss,k.x*ss+k.y*cc);
-          float n1=b2(w*2.3+log(q)*6.+T*.4+20.),n2=b2(w*6.+log(q)*12.+T*.8+40.),fil=clamp(n1*.75+n2*.75-.28,0.,1.);
-          float body=(1.-smoothstep(uOut*.49,uOut,q))*smoothstep(uIn,uIn+.75,q),heat=pow(3.3/max(q,2.35),1.25),dop=1.+.62*dot(normalize(cross(nn,c)),vec3(1.,0.,0.));dop*=dop;
-          vec3 cv=mix(vec3(.05,.002,.22),vec3(.34,.035,1.05),clamp(heat*1.75,0.,1.))+vec3(.26,.08,.60)*pow(clamp(heat*1.12,0.,1.),2.2)*(.4+n2);
-          float a=clamp(body*(fil*1.9+.35*heat),0.,1.);fil=clamp(mix(fil,smoothstep(.18,.85,fil),.7)+.10*heat,0.,1.);col+=(1.-A)*a*cv*dop*(.25+1.3*fil)*uH;A+=(1.-A)*a;}}
+  // The bending of light never changes, so it is worked out once, in thin strips, into a small map: where each ray meets the disc. Every picture after that only paints the moving disc.
+  const LW = 1296, LH = 564, STRIPS = 28; let holeOk = false, strip = -1;
+  const holeT = new THREE.WebGLRenderTarget(LW, LH, { count: 2, depthBuffer: false, type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false }), holeS = new THREE.Scene(); holeT.scissorTest = true;
+  const full = new THREE.Mesh(quad, new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, blending: THREE.NoBlending, vertexShader: `out vec2 vU;void main(){vU=uv;gl_Position=vec4(uv*2.-1.,0.,1.);}`, fragmentShader: `precision highp float;in vec2 vU;layout(location=0) out vec4 oA;layout(location=1) out vec4 oB;
+    void main(){vec2 p=(vU-.5)*vec2(36.,15.6);float b0=length(p);oA=vec4(40.,0.,40.,0.);oB=vec4(9.,0.,0.,1.);if(b0>18.)return;
+      vec3 nn=normalize(vec3(.07,.98,-.17)),e1=normalize(cross(nn,vec3(0.,0.,1.))),e2=cross(nn,e1),x=vec3(p,-sqrt(max(.1,326.-b0*b0))),v=vec3(0.,0.,1.),hh=cross(x,v);float h2=dot(hh,hh),mr=9.,d0=dot(x,nn);int hits=0;
+      for(int i=0;i<90;i++){float r=length(x);mr=min(mr,r);if(r<1.){oB.y=1.;break;}if(x.z>18.)break;
+        float s=min(clamp(.16*r,.07,1.4),.24+.6*abs(d0));v+=-1.5*h2*x/pow(max(r,.35),5.)*s;vec3 y=x+v*s;float d1=dot(y,nn);
+        if(d0*d1<0.){vec3 c=mix(x,y,d0/(d0-d1));float q=length(c);if(q>1.5&&q<30.){vec2 k=vec2(dot(c,e1),dot(c,e2));if(hits==0)oA.xy=k;else if(hits==1)oA.zw=k;hits++;}}
         x=y;d0=d1;}
-      if(eaten)A=1.;else{float ring=exp(-pow((mr-1.58)/.21,2.));col+=(1.-A)*ring*vec3(1.,.45,2.1)*uH*.8;A=max(A,ring);A=max(A,.88*exp(-max(0.,b0-2.6)/2.2)*(1.-smoothstep(3.8,6.4,length(p*vec2(.42,1.)))));}
-      float ed=smoothstep(18.,13.,b0)*smoothstep(7.8,6.2,abs(p.y));gl_FragColor=vec4(min(col,1.6)*ed,clamp(A,0.,1.)*ed);}`, { depthTest: false, depthWrite: false })); full.frustumCulled = false; holeS.add(full);
-  const hole = new THREE.Mesh(quad, mat({ tH: { value: holeT.texture }, uK: { value: 0 } }, `varying vec2 vU;void main(){vU=uv;gl_Position=vec4(uv*2.-1.,.9998,1.);}`, `uniform sampler2D tH;uniform float uK;varying vec2 vU;void main(){gl_FragColor=texture2D(tH,vU)*uK;}`, { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })); hole.frustumCulled = false; hole.renderOrder = -1; hole.visible = false; scene.add(hole);
+      oB.x=mr;}` })); full.frustumCulled = false; holeS.add(full);
+  const hu = { tA: { value: holeT.textures[0] }, tB: { value: holeT.textures[1] }, uK: { value: 0 }, uIn: { value: 1.95 }, uOut: { value: 17.4 }, uH: { value: .95 }, uSp: { value: 0 }, uCn: { value: new THREE.Vector2() }, uSz: { value: new THREE.Vector2(1, 1) }, uUn: { value: 1 }, uAn: { value: 0 } };
+  const hole = new THREE.Mesh(quad, mat(hu, `varying vec2 vU;void main(){vU=uv;gl_Position=vec4(uv*2.-1.,.9998,1.);}`, `uniform sampler2D tA,tB;uniform float uK,uIn,uOut,uH,uSp,uUn,uAn;uniform vec2 uCn,uSz;varying vec2 vU;vec3 col;float A,T;
+    float b2(vec2 p){return n3(vec3(p,3.))*.57+n3(vec3(p*2.1,9.))*.29+n3(vec3(p*4.3,15.))*.14;}
+    void disc(vec2 c){float q=length(c);if(q<uIn||q>17.6||A>.985)return;vec2 k=c/q;float an=log(q)*3.1+T*2.3,ss=sin(an),cc=cos(an);vec2 w=vec2(k.x*cc-k.y*ss,k.x*ss+k.y*cc);
+      float n1=b2(w*2.3+log(q)*6.+T*.4+20.),n2=b2(w*6.+log(q)*12.+T*.8+40.),fil=clamp(n1*.75+n2*.75-.28,0.,1.);
+      float body=(1.-smoothstep(uOut*.49,uOut,q))*smoothstep(uIn,uIn+.75,q),heat=pow(3.3/max(q,2.35),1.25),dop=1.+.62*(-.0121*k.x-.9975*k.y);dop*=dop;
+      vec3 cv=mix(vec3(.05,.002,.22),vec3(.34,.035,1.05),clamp(heat*1.75,0.,1.))+vec3(.26,.08,.60)*pow(clamp(heat*1.12,0.,1.),2.2)*(.4+n2);
+      float a=clamp(body*(fil*1.9+.35*heat),0.,1.);fil=clamp(mix(fil,smoothstep(.18,.85,fil),.7)+.10*heat,0.,1.);col+=(1.-A)*a*cv*dop*(.25+1.3*fil)*uH;A+=(1.-A)*a;}
+    void main(){vec2 p=(vU*uSz-uCn)/uUn;float ca=cos(uAn),sa=sin(uAn);p=vec2(p.x*ca+p.y*sa,p.y*ca-p.x*sa);float b0=length(p);gl_FragColor=vec4(0.);if(b0>18.||abs(p.y)>7.7)return;T=uT*.55+uSp;A=0.;col=vec3(0.);
+      vec2 l=p/vec2(36.,15.6)+.5,sz=vec2(textureSize(tA,0)),g=l*sz-.5,f=fract(g);ivec2 o=ivec2(floor(g)),lim=ivec2(sz)-1;vec4 a0=texelFetch(tA,clamp(o,ivec2(0),lim),0),a1=texelFetch(tA,clamp(o+ivec2(1,0),ivec2(0),lim),0),a2=texelFetch(tA,clamp(o+ivec2(0,1),ivec2(0),lim),0),a3=texelFetch(tA,clamp(o+ivec2(1,1),ivec2(0),lim),0),a=mix(mix(a0,a1,f.x),mix(a2,a3,f.x),f.y),b=texture2D(tB,l),nr=f.y<.5?(f.x<.5?a0:a1):(f.x<.5?a2:a3),d1=abs(a0-a3),d2=abs(a1-a2),dm=max(d1,d2);if(max(dm.x,dm.y)>1.4)a.xy=nr.xy;if(max(dm.z,dm.w)>1.4)a.zw=nr.zw;disc(a.xy);disc(a.zw);
+      float eat=smoothstep(.3,.7,b.y),ring=exp(-pow((b.x-1.58)/.21,2.))*(1.-eat);col+=(1.-A)*ring*vec3(1.,.45,2.1)*uH*.8;A=max(A,max(ring,eat));A=max(A,.88*exp(-max(0.,b0-2.6)/2.2)*(1.-smoothstep(3.8,6.4,length(p*vec2(.42,1.)))));
+      float ed=smoothstep(18.,13.,b0)*smoothstep(7.7,6.2,abs(p.y));gl_FragColor=vec4(min(col,1.6)*ed,clamp(A,0.,1.)*ed)*uK;}`, { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })); hole.frustumCulled = false; hole.renderOrder = -1; hole.visible = false; scene.add(hole);
   const corona = new THREE.Mesh(quad, mat({ uK: { value: 1 }, uSide: { value: 0 } }, QV,
     `uniform float uK,uSide;varying vec2 vU;void main(){vec2 p=vU*4.2;float r=length(p);vec2 e=p/max(r,.001);float x=max(r-.985,0.);
       float w=fbm(vec3(e*2.4,uT*.07)),w2=fbm(vec3(e*7.,uT*.12+r*.6));float reach=.16+.75*pow(w,1.6);
@@ -130,7 +138,7 @@ export function start(canvas, view, small) {
 
   // ---------- picture finish ----------
   let composer, bloom, fin;
-  if (!small) {
+  if (!small && !view.lite) {
     composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 2 }));
     composer.addPass(new RenderPass(scene, cam)); bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), .55, .55, .72); composer.addPass(bloom);
     fin = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uT: time, uS: { value: 0 } }, vertexShader: `varying vec2 vU;void main(){vU=uv;gl_Position=vec4(position.xy,0.,1.);}`,
@@ -204,14 +212,14 @@ export function start(canvas, view, small) {
     d.worlds.forEach((w, i) => { const m = planets[i], u = m.material.uniforms, ox = d.x - w.x, oy = d.y - w.y, l = Math.hypot(ox, oy) || 1; m.position.set(w.x, w.y, 0); m.scale.setScalar(w.r * 5.2 / 1); u.uO.value.set(ox / l, oy / l); u.uOn.value = w.on; u.uA.value = d.a; u.uPx.value = 1.2 / (w.r * renderer.getPixelRatio()); });
     renderer.autoClear = false; renderer.clearDepth(); renderer.render(dial, flat); renderer.autoClear = true; };
   let W = 0, H = 0, sc = .8, was = 0, slow = 0, cnt = 0;
-  const size = () => { const w = canvas.clientWidth, h = canvas.clientHeight; if (w === W && h === H && sc === was) return; W = w; H = h; was = sc; const px = Math.min(devicePixelRatio || 1, small ? 2.2 : 1.6) * sc; renderer.setPixelRatio(px); renderer.setSize(w, h, false); composer?.setPixelRatio(px); composer?.setSize(w, h); bloom?.setSize(w * px / 2, h * px / 2); cam.aspect = w / h; cam.updateProjectionMatrix(); embers.material.uniforms.uPx.value = px * h / 700; hq = (small ? 1.05 : .8) * (sc < .8 ? .85 : 1); holeT.setSize(Math.round(w * hq), Math.round(h * hq)); };
+  const size = () => { const w = canvas.clientWidth, h = canvas.clientHeight; if (w === W && h === H && sc === was) return; W = w; H = h; was = sc; const px = Math.min(devicePixelRatio || 1, view.lite ? 1 : small ? 2 : 1.6) * sc; renderer.setPixelRatio(px); renderer.setSize(w, h, false); composer?.setPixelRatio(px); composer?.setSize(w, h); bloom?.setSize(w * px / 2, h * px / 2); cam.aspect = w / h; cam.updateProjectionMatrix(); embers.material.uniforms.uPx.value = px * h / 700; };
 
   const V = (x, y, z) => new THREE.Vector3(x, y, z), look = V(0, 0, 0), back = V(0, 0, 0), side = V(0, 0, 0), high = V(0, 0, 0);
   let s = 0, q = 0, g = 0, ax = 0, ay = 0, last = 0, prev = 0;
   const frame = ms => {
-    requestAnimationFrame(frame); const dt = Math.min(.05, (ms - last) / 1000); last = ms; if (document.hidden) return; size(); if (!W) return;
+    requestAnimationFrame(frame); if (ms - last < 13.5) return; const dt = Math.min(.05, (ms - last) / 1000); last = ms; if (document.hidden) return; size(); if (!W) return;
     // keep it smooth on any machine: fewer pixels when frames are late, more when there is time
-    const real = (ms - prev) / 1000; prev = ms; if (real < 1) { slow += real; if (++cnt === 24 || slow > 1) { const m = slow / cnt; if (m > .029 && sc > .7) sc = Math.max(.7, sc * .82); else if (m < .0175 && sc < 1) sc = Math.min(1, sc * 1.08); slow = cnt = 0; } }
+    const real = (ms - prev) / 1000; prev = ms; if (real < 1) { slow += real; if (++cnt === 24 || slow > 1) { const m = slow / cnt; if (m > .026 && sc > .6) sc = Math.max(.6, sc * .82); else if (m < .0175 && sc < 1) sc = Math.min(1, sc * 1.08); slow = cnt = 0; } }
     const calm = view.calm; if (!calm) time.value += dt; const k = view.jump ? 1 : 1 - Math.exp(-Math.min(.4, real) * 6), k2 = view.jump ? 1 : 1 - Math.exp(-Math.min(.4, real) * 16); view.jump = false;
     s += (view.story - s) * k; q += (view.drift - q) * k; g += (view.gather - g) * k; ax += (view.ax - ax) * k2; ay += (view.ay - ay) * k2;
     // first an ordinary bright moon; its light walks away and the eclipse opens behind it; then the old story runs on t
@@ -236,7 +244,8 @@ export function start(canvas, view, small) {
     const hh = Math.tan(cam.fov * Math.PI / 360) * 15; corona.position.copy(cam.position).addScaledVector(back, 15).addScaledVector(side, view.hx * hh * cam.aspect).addScaledVector(high, view.hy * hh).multiplyScalar(far); corona.position.z -= .35 * (1 - far); corona.quaternion.copy(cam.quaternion); corona.scale.setScalar(mix(8.4, 7.4 * view.hs, far)); halo.visible = day > .01; halo.material.uniforms.uK.value = day; halo.quaternion.copy(cam.quaternion); corona.material.uniforms.uK.value = t < .24 ? ecl * (1 - step(.06, .24, t)) : sun * mix(.62, 1, step(.7, 1, g));
     // other tabs: the eclipse gives way to the boss's hole; a change of tab makes it swallow, and everything bends toward it
     const vio = holeOk ? sun * far * Math.min(1, (T - holeOk) * 1.4) * view.vio : 0, pull = view.pull || 0; uVio.value = vio; corona.material.uniforms.uK.value *= t < .24 ? 1 : 1 - vio; hole.visible = vio > .01;
-    if (hole.visible) { hu.uIn.value = 1.95 + (1 - vio) * 7; hu.uOut.value = 17.4 * (.35 + .65 * vio) * (1 - pull * .3); hu.uH.value = (small ? .72 : .5) + pull * .8; hu.uSp.value = view.swirl || 0; hole.material.uniforms.uK.value = Math.min(1, vio * 1.6); const S0 = 9.4 * view.hs * (1 + pull * .4) * (.3 + .7 * vio); hu.uUn.value = S0 / 36 * H / (2 * hh) * hq; hu.uCn.value.set(W / 2 * (1 + view.hx) * hq, H / 2 * (1 + view.hy) * hq); hu.uAn.value = view.lean + view.mx * .25 + pull * .5; if (!small || ++tick & 1) { renderer.setRenderTarget(holeT); renderer.render(holeS, cam); renderer.setRenderTarget(null); } }
+    if (hole.visible) { hu.uIn.value = 1.95 + (1 - vio) * 7; hu.uOut.value = 17.4 * (.35 + .65 * vio) * (1 - pull * .3); hu.uH.value = (small ? .72 : .5) + pull * .8; hu.uSp.value = view.swirl || 0; hu.uK.value = Math.min(1, vio * 1.6); const S0 = 9.4 * view.hs * (1 + pull * .4) * (.3 + .7 * vio); hu.uUn.value = S0 / 36 * H / (2 * hh); hu.uSz.value.set(W, H); hu.uCn.value.set(W / 2 * (1 + view.hx), H / 2 * (1 + view.hy)); hu.uAn.value = view.lean + view.mx * .25 + pull * .5; }
+    if (strip >= 0 && strip < STRIPS) { const n = Math.ceil(LH / STRIPS); holeT.scissor.set(0, strip * n, LW, n); renderer.setRenderTarget(holeT); renderer.render(holeS, cam); renderer.setRenderTarget(null); if (++strip === STRIPS) holeOk = Math.max(.001, time.value); }
     hitFire.visible = hit > .001; hitFire.quaternion.copy(cam.quaternion); hitFire.scale.setScalar(mix(.9, 2.6, crack)); hitFire.material.uniforms.uK.value = hit * .9; hitFire.material.uniforms.uR.value = .55 + .12 * Math.sin(T * 13);
     boom.visible = u > 0 && u < .7; boom.quaternion.copy(cam.quaternion); boom.scale.setScalar(mix(1.6, 9.5, out)); boom.material.uniforms.uK.value = step(0, .05, u) * (1 - step(.16, .66, u)) * 1.15; boom.material.uniforms.uR.value = mix(.6, 1, u);
     embers.material.uniforms.uB.value = out; embers.material.uniforms.uAct.value = t > .92 ? step(.92, 1, t) : 0;
@@ -245,7 +254,7 @@ export function start(canvas, view, small) {
   };
   // prepare every shader beside the page, so the page itself never freezes; then begin
   const t0 = performance.now(), log = view.times = {}, make = (n, s, c) => { const a = performance.now(); return renderer.compileAsync(s, c).then(() => { log[n] = Math.round(performance.now() - a); }); };
-  let begun = false; const begin = () => { if (!begun) { begun = true; requestAnimationFrame(frame); setTimeout(() => make('hole', holeS, cam).then(() => { holeOk = Math.max(.001, time.value); }), 1500); } };
+  let begun = false; const begin = () => { if (!begun) { begun = true; requestAnimationFrame(frame); setTimeout(() => make('hole', holeS, cam).then(() => { strip = 0; }), 700); } };
   make('scene', scene, cam).then(() => make('dial', dial, flat)).then(begin, begin); setTimeout(begin, 9000);
 }
 

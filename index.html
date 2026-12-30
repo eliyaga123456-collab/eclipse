@@ -10,22 +10,24 @@
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://eliyaga123456-collab.github.io/eclipse/link.jpg">
 <meta name="theme-color" content="#000"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@500..700&family=Grenze+Gotisch:wght@500..700&family=Karantina:wght@400;700&family=Assistant:wght@400;600;700&display=swap">
-<link rel="stylesheet" href="site.css?v=9">
+<link rel="stylesheet" href="site.css?v=14">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head><body data-v="get">
-<canvas id="sky" aria-hidden="true"></canvas><canvas id="fx" aria-hidden="true"></canvas>
-<header><img src="logo.png" alt="Eclipse" width="1000" height="366"><button id="lang" type="button"></button><button id="share" type="button" class="round" data-a="nShare"><svg viewBox="0 0 24 24"><path d="M12 2l5 5-1.500 1.500L13 6v9h-2V6L8.500 8.500 7 7zM5 11h3v2H7v7h10v-7h-1v-2h3v11H5z"/></svg></button></header>
+<div id="road"></div><canvas id="sky" aria-hidden="true"></canvas><canvas id="fx" aria-hidden="true"></canvas>
+<header><img id="top" src="logo.png" alt="Eclipse" width="1000" height="366"><button id="lang" type="button"></button><button id="share" type="button" class="round" data-a="nShare"><svg viewBox="0 0 24 24"><path d="M12 2l5 5-1.500 1.500L13 6v9h-2V6L8.500 8.500 7 7zM5 11h3v2H7v7h10v-7h-1v-2h3v11H5z"/></svg></button></header>
 <main>
+<div id="tale"><div class="hero" data-at="-1,0,.03,.10"><img src="logo.png" alt="" width="1000" height="366"><p data-t="hP"></p><button type="button" id="down"><span data-t="hS"></span><i></i></button></div>
+<div class="words beat" data-at=".13,.19,.27,.33"><h2 data-t="b1"></h2></div><div class="words beat" data-at=".42,.48,.55,.61"><h2 data-t="b2"></h2></div><div class="words beat" data-at=".66,.71,.77,.83"><h2 data-t="b3"></h2></div></div>
 <section data-view="get"><h1 class="hid">Eclipse</h1><div class="orb" id="orb"><div class="track"></div><div class="core" id="core"></div></div><button type="button" class="plain" id="how"></button></section>
 <section data-view="trailer"><div class="words"><h2 data-t="tT"></h2><p data-t="tP"></p></div><div class="film tall"><div class="face"><video src="trailer.mp4" poster="trailer.jpg" preload="none" muted loop playsinline></video><button type="button" class="snd"></button></div></div></section>
 <section data-view="opening"><div class="words"><h2 data-t="oT"></h2><p data-t="oP"></p></div><div class="film wide"><div class="face"><video src="opening.mp4" poster="opening.jpg" preload="none" muted loop playsinline></video><button type="button" class="snd"></button></div></div></section>
 <section data-view="poster"><div class="words"><h2 data-t="pT"></h2><p data-t="pP"></p><button type="button" class="hot" id="story" data-t="pS"></button><div class="saves"><a href="story.mp4" download="Eclipse-story.mp4" data-t="sV"></a><a href="poster.gif" download="Eclipse-poster.gif" data-t="sG"></a><a href="poster.jpg" download="Eclipse-poster.jpg" data-t="sP"></a></div></div><div class="film tall"><div class="face"><video src="story.mp4" poster="poster_s.jpg" preload="none" muted loop playsinline></video></div></div></section>
 </main>
-<nav id="dock"><i id="spot"></i>
-<button type="button" data-go="get"><svg viewBox="0 0 24 24"><path d="M11 3h2v9l3.500-3.500L18 10l-6 6-6-6 1.500-1.500L11 12zM4 18h16v2.500H4z"/></svg><b data-t="nGet"></b></button>
-<button type="button" data-go="trailer"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg><b data-t="nTrailer"></b></button>
-<button type="button" data-go="opening"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg><b data-t="nOpen"></b></button>
-<button type="button" data-go="poster"><svg viewBox="0 0 24 24"><path d="M5 2h14v20H5zm2 2v12l3-4 2.500 3L15 11l2 3V4z"/></svg><b data-t="nPoster"></b></button></nav>
+<nav id="dock">
+<button type="button" data-go="get"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10.500l5 5 5-5M4 20.500h16"/></svg><b data-t="nGet"></b></button>
+<button type="button" data-go="trailer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.500l11.500 7.500L8 19.500z"/></svg><b data-t="nTrailer"></b></button>
+<button type="button" data-go="opening"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z"/></svg><b data-t="nOpen"></b></button>
+<button type="button" data-go="poster"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM12 6.500a3.500 3.500 0 1 0 .01 0M8 17.500h8"/></svg><b data-t="nPoster"></b></button></nav>
 <dialog id="dlg"><div id="box"></div></dialog><div id="note" role="status"></div>
-<script type="module" src="site.js?v=9"></script>
+<script type="module" src="site.js?v=14"></script>
 </body></html>

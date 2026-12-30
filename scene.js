@@ -245,7 +245,7 @@ export function start(canvas, view, small) {
   };
   // prepare every shader beside the page, so the page itself never freezes; then begin
   const t0 = performance.now(), log = view.times = {}, make = (n, s, c) => { const a = performance.now(); return renderer.compileAsync(s, c).then(() => { log[n] = Math.round(performance.now() - a); }); };
-  let begun = false; const begin = () => { if (!begun) { begun = true; requestAnimationFrame(frame); setTimeout(() => make('hole', holeS, cam).then(() => { holeOk = Math.max(.001, time.value); }), view.gather > .5 ? 1200 : 7000); } };
+  let begun = false; const begin = () => { if (!begun) { begun = true; requestAnimationFrame(frame); setTimeout(() => make('hole', holeS, cam).then(() => { holeOk = Math.max(.001, time.value); }), 1500); } };
   make('scene', scene, cam).then(() => make('dial', dial, flat)).then(begin, begin); setTimeout(begin, 9000);
 }
 

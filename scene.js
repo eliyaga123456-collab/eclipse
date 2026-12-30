@@ -36,10 +36,10 @@ export function start(canvas, view, small) {
   const glow = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
 
   // ---------- sky: stars and a red mist ----------
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(40, 32, 20), mat({},
+  const uVio = { value: 0 }, sky = new THREE.Mesh(new THREE.SphereGeometry(40, 32, 20), mat({ uVio },
     `varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position.z=gl_Position.w*.9999;}`,
-    `varying vec3 vD;void main(){vec3 d=normalize(vD),g=d*150.,i=floor(g);float r=h3(i),s=smoothstep(.988,1.,r)*smoothstep(.5,.05,length(fract(g)-.5));
-      float neb=fbm(d*2.6+4.);vec3 c=vec3(.018,.004,.008)+vec3(.13,.012,.018)*pow(neb,3.2)*2.2+vec3(1.,.9,.86)*s*(.55+.45*sin(uT*2.+r*900.));gl_FragColor=vec4(c,1.);}`, { side: THREE.BackSide, depthWrite: false }));
+    `uniform float uVio;varying vec3 vD;void main(){vec3 d=normalize(vD),g=d*150.,i=floor(g);float r=h3(i),s=smoothstep(.988,1.,r)*smoothstep(.5,.05,length(fract(g)-.5));
+      float neb=fbm(d*2.6+4.);vec3 c=mix(vec3(.018,.004,.008),vec3(.010,.004,.022),uVio)+mix(vec3(.13,.012,.018),vec3(.085,.018,.21)+vec3(.10,0.,0.)*smoothstep(.45,.75,fbm(d*4.+9.)),uVio)*pow(neb,3.2)*mix(2.2,3.4,uVio)+vec3(1.,.9,.86)*s*(.55+.45*sin(uT*2.+r*900.));gl_FragColor=vec4(c,1.);}`, { side: THREE.BackSide, depthWrite: false }));
   sky.renderOrder = -10; sky.frustumCulled = false; scene.add(sky);
 
   // ---------- the moon, 23 real pieces in one draw ----------
@@ -76,6 +76,23 @@ export function start(canvas, view, small) {
 
   // corona behind the moon
   const quad = new THREE.PlaneGeometry(1, 1), QV = `varying vec2 vU;void main(){vU=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
+  // ---------- the boss's black hole, the same one as in the game: light is bent around the ball step by step, a violet disc runs into it ----------
+  const HW = small ? 400 : 720, holeT = new THREE.WebGLRenderTarget(HW, Math.round(HW * 15.6 / 36), { depthBuffer: false }), holeS = new THREE.Scene(), hu = { uIn: { value: 1.95 }, uOut: { value: 17.4 }, uH: { value: .95 }, uSp: { value: 0 }, uN: { value: small ? 40 : 60 } }; let holeOk = false, tick = 0;
+  const full = new THREE.Mesh(quad, mat(hu, `varying vec2 vU;void main(){vU=uv;gl_Position=vec4(uv*2.-1.,0.,1.);}`, `uniform float uIn,uOut,uH,uSp;uniform int uN;varying vec2 vU;
+    float b2(vec2 p){return n3(vec3(p,3.))*.57+n3(vec3(p*2.1,9.))*.29+n3(vec3(p*4.3,15.))*.14;}
+    void main(){vec2 p=(vU-.5)*vec2(36.,15.6);float b0=length(p);gl_FragColor=vec4(0.);if(b0>18.)return;float T=uT*.55+uSp;
+      vec3 nn=normalize(vec3(.07,.98,-.17)),e1=normalize(cross(nn,vec3(0.,0.,1.))),e2=cross(nn,e1),x=vec3(p,-sqrt(max(.1,326.-b0*b0))),v=vec3(0.,0.,1.),hh=cross(x,v);float h2=dot(hh,hh),A=0.,mr=99.;vec3 col=vec3(0.);bool eaten=false;float d0=dot(x,nn),j=h3(vec3(floor(vU*900.),1.));
+      for(int i=0;i<uN;i++){float r=length(x);mr=min(mr,r);if(r<1.){eaten=true;break;}if(x.z>18.||A>.985)break;
+        float s=min(clamp(.2*r,.10,1.7),.3+.6*abs(d0));if(i==0)s*=.4+.6*j;v+=-1.5*h2*x/pow(max(r,.35),5.)*s;vec3 y=x+v*s;float d1=dot(y,nn);
+        if(d0*d1<0.){vec3 c=mix(x,y,d0/(d0-d1));float q=length(c);if(q>uIn&&q<17.6){vec2 k=vec2(dot(c,e1),dot(c,e2))/q;float an=log(q)*3.1+T*2.3,ss=sin(an),cc=cos(an);vec2 w=vec2(k.x*cc-k.y*ss,k.x*ss+k.y*cc);
+          float n1=b2(w*2.3+log(q)*6.+T*.4+20.),n2=b2(w*6.+log(q)*12.+T*.8+40.),fil=clamp(n1*.75+n2*.75-.28,0.,1.);
+          float body=(1.-smoothstep(uOut*.49,uOut,q))*smoothstep(uIn,uIn+.75,q),heat=pow(3.3/max(q,2.35),1.25),dop=1.+.62*dot(normalize(cross(nn,c)),vec3(1.,0.,0.));dop*=dop;
+          vec3 cv=mix(vec3(.05,.002,.22),vec3(.34,.035,1.05),clamp(heat*1.75,0.,1.))+vec3(.26,.08,.60)*pow(clamp(heat*1.12,0.,1.),2.2)*(.4+n2);
+          float a=clamp(body*(fil*1.9+.35*heat),0.,1.);fil=clamp(mix(fil,smoothstep(.18,.85,fil),.7)+.10*heat,0.,1.);col+=(1.-A)*a*cv*dop*(.25+1.3*fil)*uH;A+=(1.-A)*a;}}
+        x=y;d0=d1;}
+      if(eaten)A=1.;else{float ring=exp(-pow((mr-1.58)/.21,2.));col+=(1.-A)*ring*vec3(1.,.45,2.1)*uH*.8;A=max(A,ring);A=max(A,.88*exp(-max(0.,b0-2.6)/2.2)*(1.-smoothstep(3.8,6.4,length(p*vec2(.42,1.)))));}
+      float ed=smoothstep(18.,13.,b0)*smoothstep(7.8,6.2,abs(p.y));gl_FragColor=vec4(min(col,1.6)*ed,clamp(A,0.,1.)*ed);}`, { depthTest: false, depthWrite: false })); full.frustumCulled = false; holeS.add(full);
+  const hole = new THREE.Mesh(quad, mat({ tH: { value: holeT.texture }, uK: { value: 0 } }, `varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`, `uniform sampler2D tH;uniform float uK;varying vec2 vU;void main(){gl_FragColor=texture2D(tH,vU)*uK;}`, { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })); hole.renderOrder = -1; hole.visible = false; scene.add(hole);
   const corona = new THREE.Mesh(quad, mat({ uK: { value: 1 }, uSide: { value: 0 } }, QV,
     `uniform float uK,uSide;varying vec2 vU;void main(){vec2 p=vU*4.2;float r=length(p);vec2 e=p/max(r,.001);float x=max(r-.985,0.);
       float w=fbm(vec3(e*2.4,uT*.07)),w2=fbm(vec3(e*7.,uT*.12+r*.6));float reach=.16+.75*pow(w,1.6);
@@ -195,7 +212,7 @@ export function start(canvas, view, small) {
     const fly = step(.60, 1, t), close = step(.12, .82, g), dark = step(.62, .97, g), lit = Math.max(step(.05, .24, t) * (1 - dark), day), hit = step(.27, .31, t) * (1 - step(.50, .56, t)), u = clamp((t - .48) / .42), out = u <= 0 ? 0 : 1 - Math.pow(1 - u, 2.2);
     const crack = step(.31, .48, t) * (1 - step(.80, .95, g)), burst = (out * 1.15 + q * .22 * fly) * (1 - close), an = mix(mix(-2.75, .85, step(.05, .24, t)), .42, day) - dark * 3.6;
     mu.uL.value.set(Math.sin(an) * .95, .38, Math.cos(an)); mu.uLc.value.setRGB(1.45, 1.36, 1.28).multiplyScalar(mix(.25, .88 - fly * .10 * (1 - g), lit) * (1 - day * .24)); mu.uAmb.value.setRGB(.030, .014, .018).multiplyScalar(1 - dark * .8);
-    mu.uCrack.value = crack; mu.uBurst.value = burst; mu.uClear.value = fly * (1 - close); mu.uHot.value = crack * (1 - fly * .38 + .10 * Math.sin(T * 1.3) * fly + step(.45, .74, g) * .5);
+    mu.uCrack.value = crack; mu.uBurst.value = burst * (1 - .5 * (view.pull || 0) * fly); mu.uClear.value = fly * (1 - close); mu.uHot.value = crack * (1 - fly * .38 + .10 * Math.sin(T * 1.3) * fly + step(.45, .74, g) * .5);
     whole.visible = t < .31 || g > .955; moon.visible = !whole.visible; moon.rotation.set(0, mix(-.5 - day * .35, 0, step(0, .27, t)) + fly * (T * .012 + q * .5) * (1 - close), 0); if (t < .27 && !calm) moon.rotation.y += Math.sin(T * .1) * .06 * (1 - step(.1, .27, t)); whole.rotation.copy(moon.rotation);
     core.visible = u < .3 || close > .7; core.material.uniforms.uK.value = crack * (g > .1 ? step(.7, 1, close) : 1 - step(.02, .3, u)); core.scale.setScalar(g > .1 ? .98 : 1 - step(.0, .3, u) * .7);
     const grow = step(.24, .31, t); beam.visible = t > .24 && t < .56; beam.scale.set(1 + .06 * Math.sin(T * 31), len * 1.02 * grow, 1 + .06 * Math.sin(T * 27)); beam.position.copy(from).addScaledVector(dir, len * grow); beam.material.uniforms.uK.value = step(.24, .27, t) * (1 - step(.50, .56, t));
@@ -208,6 +225,9 @@ export function start(canvas, view, small) {
     // the sun: behind the moon at both ends, far away behind the pieces in the middle
     const far = fly * (1 - step(.3, .95, g)); cam.getWorldDirection(back); const sun = step(.45, 1, fly); corona.visible = t < .24 || sun > .001; corona.material.uniforms.uSide.value = t < .24 ? 0 : 1;
     const hh = Math.tan(cam.fov * Math.PI / 360) * 15; corona.position.copy(cam.position).addScaledVector(back, 15).addScaledVector(side, view.hx * hh * cam.aspect).addScaledVector(high, view.hy * hh).multiplyScalar(far); corona.position.z -= .35 * (1 - far); corona.quaternion.copy(cam.quaternion); corona.scale.setScalar(mix(8.4, 7.4 * view.hs, far)); halo.visible = day > .01; halo.material.uniforms.uK.value = day; halo.quaternion.copy(cam.quaternion); corona.material.uniforms.uK.value = t < .24 ? ecl * (1 - step(.06, .24, t)) : sun * mix(.62, 1, step(.7, 1, g));
+    // other tabs: the eclipse gives way to the boss's hole; a change of tab makes it swallow, and everything bends toward it
+    const vio = holeOk ? sun * far * Math.min(1, (T - holeOk) * 1.4) : 0, pull = view.pull || 0; uVio.value = vio; corona.material.uniforms.uK.value *= t < .24 ? 1 : 1 - vio; hole.visible = vio > .01;
+    if (hole.visible) { hu.uIn.value = 1.95 + (1 - vio) * 7; hu.uOut.value = 17.4 * (.35 + .65 * vio) * (1 - pull * .3); hu.uH.value = (small ? .72 : .5) + pull * .8; hu.uSp.value = view.swirl || 0; hole.material.uniforms.uK.value = Math.min(1, vio * 1.6); hole.position.copy(corona.position); hole.quaternion.copy(cam.quaternion); hole.rotateZ(-.24 + view.mx * .25 + pull * .5); const S0 = 9.4 * view.hs * (1 + pull * .4) * (.3 + .7 * vio); hole.scale.set(S0, S0 * 15.6 / 36, 1); if (!small || ++tick & 1) { renderer.setRenderTarget(holeT); renderer.render(holeS, cam); renderer.setRenderTarget(null); } }
     hitFire.visible = hit > .001; hitFire.quaternion.copy(cam.quaternion); hitFire.scale.setScalar(mix(.9, 2.6, crack)); hitFire.material.uniforms.uK.value = hit * .9; hitFire.material.uniforms.uR.value = .55 + .12 * Math.sin(T * 13);
     boom.visible = u > 0 && u < .7; boom.quaternion.copy(cam.quaternion); boom.scale.setScalar(mix(1.6, 9.5, out)); boom.material.uniforms.uK.value = step(0, .05, u) * (1 - step(.16, .66, u)) * 1.15; boom.material.uniforms.uR.value = mix(.6, 1, u);
     embers.material.uniforms.uB.value = out; embers.material.uniforms.uAct.value = t > .92 ? step(.92, 1, t) : 0;
@@ -215,8 +235,9 @@ export function start(canvas, view, small) {
     view.shown?.(); view.shown = null;
   };
   // prepare every shader beside the page, so the page itself never freezes; then begin
-  let begun = false; const begin = () => { if (!begun) { begun = true; requestAnimationFrame(frame); } };
-  Promise.all([[scene, cam], [dial, flat]].map(([s, c]) => renderer.compileAsync(s, c))).then(begin, begin); setTimeout(begin, 9000);
+  const t0 = performance.now(), log = view.times = {}, make = (n, s, c) => { const a = performance.now(); return renderer.compileAsync(s, c).then(() => { log[n] = Math.round(performance.now() - a); }); };
+  let begun = false; const begin = () => { if (!begun) { begun = true; requestAnimationFrame(frame); setTimeout(() => make('hole', holeS, cam).then(() => { holeOk = Math.max(.001, time.value); }), view.gather > .5 ? 1200 : 7000); } };
+  make('scene', scene, cam).then(() => make('dial', dial, flat)).then(begin, begin); setTimeout(begin, 9000);
 }
 
 // A screen cut into uneven pieces: neighbours share the same ragged edge, so they close without a gap.

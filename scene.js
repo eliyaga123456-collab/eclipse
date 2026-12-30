@@ -217,9 +217,9 @@ export function start(canvas, view, small) {
   const V = (x, y, z) => new THREE.Vector3(x, y, z), look = V(0, 0, 0), back = V(0, 0, 0), side = V(0, 0, 0), high = V(0, 0, 0);
   let s = 0, q = 0, g = 0, ax = 0, ay = 0, last = 0, prev = 0;
   const frame = ms => {
-    requestAnimationFrame(frame); if (ms - last < 13.5) return; const dt = Math.min(.05, (ms - last) / 1000); last = ms; if (document.hidden) return; size(); if (!W) return;
+    requestAnimationFrame(frame); if (ms - last < (small && view.film ? 30 : 13.5)) return; const dt = Math.min(.05, (ms - last) / 1000); last = ms; if (document.hidden) return; size(); if (!W) return;
     // keep it smooth on any machine: fewer pixels when frames are late, more when there is time
-    const real = (ms - prev) / 1000; prev = ms; if (real < 1) { slow += real; if (++cnt === 24 || slow > 1) { const m = slow / cnt; if (m > .026 && sc > .6) sc = Math.max(.6, sc * .82); else if (m < .0175 && sc < 1) sc = Math.min(1, sc * 1.08); slow = cnt = 0; } }
+    const real = (ms - prev) / 1000; prev = ms; if (real < 1) { slow += real; if (++cnt === 24 || slow > 1) { const m = slow / cnt; if (m > (small && view.film ? .042 : .026) && sc > .6) sc = Math.max(.6, sc * .82); else if (m < (small && view.film ? .036 : .0175) && sc < 1) sc = Math.min(1, sc * 1.08); slow = cnt = 0; } }
     const calm = view.calm; if (!calm) time.value += dt; const k = view.jump ? 1 : 1 - Math.exp(-Math.min(.4, real) * 6), k2 = view.jump ? 1 : 1 - Math.exp(-Math.min(.4, real) * 16); view.jump = false;
     s += (view.story - s) * k; q += (view.drift - q) * k; g += (view.gather - g) * k; ax += (view.ax - ax) * k2; ay += (view.ay - ay) * k2;
     // first an ordinary bright moon; its light walks away and the eclipse opens behind it; then the old story runs on t
